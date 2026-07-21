@@ -30,11 +30,19 @@ export async function saveAttendance(confirmedIds: string[]): Promise<void> {
   const now = new Date().toISOString();
   const supabase = createAdminClient();
   for (const member of group) {
-    const patch = confirmed.includes(member.id)
+    const isConfirmed = confirmed.includes(member.id);
+    const patch = isConfirmed
       ? { confirmed_at: now, declined_at: null }
       : { confirmed_at: null, declined_at: now };
     const { error } = await supabase.from("guests").update(patch).eq("id", member.id);
     if (error) throw new Error("Falha ao salvar presença");
+    if (!isConfirmed) {
+      const { error: delError } = await supabase
+        .from("gift_selections")
+        .delete()
+        .eq("guest_id", member.id);
+      if (delError) throw new Error("Falha ao salvar presença");
+    }
   }
   redirect(confirmed.length > 0 ? "/presentes" : "/confirmacao");
 }
