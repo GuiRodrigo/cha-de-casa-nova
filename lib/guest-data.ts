@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import type { Database } from "./supabase/types";
 import { createAdminClient } from "./supabase/admin";
 import { getSessionGuestId } from "./session";
+import { isPreviewActive } from "./preview";
+import { makePreviewGuest } from "./preview-core";
 
 export type GuestRow = Database["public"]["Tables"]["guests"]["Row"];
 export type SettingsRow = Database["public"]["Tables"]["settings"]["Row"];
@@ -54,9 +56,19 @@ export function computeGiftAvailability(
   return views;
 }
 
-export async function requireGuest(): Promise<{ guest: GuestRow; group: GuestRow[] }> {
+export async function requireGuest(): Promise<{
+  guest: GuestRow;
+  group: GuestRow[];
+  isPreview: boolean;
+}> {
   const guestId = await getSessionGuestId();
-  if (!guestId) redirect("/");
+  if (!guestId) {
+    if (await isPreviewActive()) {
+      const guest = makePreviewGuest();
+      return { guest, group: [guest], isPreview: true };
+    }
+    redirect("/");
+  }
   const supabase = createAdminClient();
   const { data: guest } = await supabase.from("guests").select("*").eq("id", guestId).maybeSingle();
   if (!guest) redirect("/");
@@ -65,7 +77,7 @@ export async function requireGuest(): Promise<{ guest: GuestRow; group: GuestRow
   const group: GuestRow[] = members
     ? [guest, ...members.filter((m) => m.id !== guest.id)]
     : [guest];
-  return { guest, group };
+  return { guest, group, isPreview: false };
 }
 
 export async function getSettings(): Promise<SettingsRow | null> {
