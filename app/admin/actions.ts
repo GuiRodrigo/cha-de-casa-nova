@@ -4,7 +4,7 @@ import { compare, hash } from "bcryptjs";
 import { redirect } from "next/navigation";
 import { createAdminSession, destroyAdminSession, isAdminSessionValid } from "@/lib/admin-session";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { parsePriceToCents, validateGiftLimits, validateGuestInput } from "@/lib/admin-validate";
+import { parsePriceToCents, validateGiftLimits, validateGuestInput, validateImageMeta } from "@/lib/admin-validate";
 import { requireAdmin } from "@/lib/admin-data";
 import { normalizePhone } from "@/lib/format";
 import type { Database } from "@/lib/supabase/types";
@@ -176,6 +176,93 @@ export async function deleteCategory(formData: FormData): Promise<void> {
   const id = String(formData.get("id") ?? "");
   if (id) await createAdminClient().from("gift_categories").delete().eq("id", id);
   redirect("/admin/presentes");
+}
+
+export type UploadState = { error: string | null; url: string | null };
+
+const EXT_BY_TYPE: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+export async function uploadImage(_prev: UploadState, formData: FormData): Promise<UploadState> {
+  await requireAdmin();
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) return { error: "Escolha um arquivo.", url: null };
+  const invalid = validateImageMeta(file.type, file.size);
+  if (invalid) return { error: invalid, url: null };
+  const supabase = createAdminClient();
+  const path = `uploads/${crypto.randomUUID()}.${EXT_BY_TYPE[file.type]}`;
+  const bytes = Buffer.from(await file.arrayBuffer());
+  const { error } = await supabase.storage.from("images").upload(path, bytes, { contentType: file.type });
+  if (error) return { error: "Falha no envio. Tente de novo.", url: null };
+  const { data } = supabase.storage.from("images").getPublicUrl(path);
+  return { error: null, url: data.publicUrl };
+}
+
+const BUCKET_URL_MARKER = "/storage/v1/object/public/images/";
+
+async function deleteStorageImageIfOurs(url: string): Promise<void> {
+  const index = url.indexOf(BUCKET_URL_MARKER);
+  if (index === -1) return;
+  const path = url.slice(index + BUCKET_URL_MARKER.length);
+  if (!path) return;
+  await createAdminClient().storage.from("images").remove([decodeURIComponent(path)]);
+}
+
+export type SettingsState = { error: string | null; ok: boolean };
+
+export async function saveEventSettings(_prev: SettingsState, formData: FormData): Promise<SettingsState> {
+  await requireAdmin();
+  const val = (key: string) => String(formData.get(key) ?? "").trim() || null;
+  const { error } = await createAdminClient()
+    .from("settings")
+    .update({
+      event_date: val("eventDate"),
+      event_time: val("eventTime"),
+      address: val("address"),
+      maps_url: val("mapsUrl"),
+      rsvp_deadline: val("rsvpDeadline"),
+    })
+    .eq("id", 1);
+  if (error) return { error: "Não deu certo salvar. Tente de novo.", ok: false };
+  return { error: null, ok: true };
+}
+
+export async function saveSiteTexts(_prev: SettingsState, formData: FormData): Promise<SettingsState> {
+  await requireAdmin();
+  const supabase = createAdminClient();
+  const { data } = await supabase.from("settings").select("site_texts").eq("id", 1).maybeSingle();
+  const current = (data?.site_texts ?? {}) as Record<string, unknown>;
+  const val = (key: string) => String(formData.get(key) ?? "").trim();
+  const merged = {
+    ...current,
+    couple_names: val("coupleNames"),
+    welcome_text: val("welcomeText"),
+    message: val("message"),
+  };
+  const { error } = await supabase.from("settings").update({ site_texts: merged }).eq("id", 1);
+  if (error) return { error: "Não deu certo salvar. Tente de novo.", ok: false };
+  return { error: null, ok: true };
+}
+
+export async function saveSitePhoto(_prev: SettingsState, formData: FormData): Promise<SettingsState> {
+  await requireAdmin();
+  const field = String(formData.get("field") ?? "");
+  const url = String(formData.get("url") ?? "").trim() || null;
+  const oldUrl = String(formData.get("oldUrl") ?? "").trim();
+  if (field !== "hero_image_url" && field !== "home_image_url") {
+    return { error: "Campo inválido.", ok: false };
+  }
+  const patch: Database["public"]["Tables"]["settings"]["Update"] = { [field]: url };
+  const { error } = await createAdminClient()
+    .from("settings")
+    .update(patch)
+    .eq("id", 1);
+  if (error) return { error: "Não deu certo salvar. Tente de novo.", ok: false };
+  if (oldUrl && oldUrl !== url) await deleteStorageImageIfOurs(oldUrl);
+  return { error: null, ok: true };
 }
 
 export async function moveCategory(formData: FormData): Promise<void> {
