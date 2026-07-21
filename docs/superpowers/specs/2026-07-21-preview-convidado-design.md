@@ -35,7 +35,7 @@ O admin edita textos, fotos e presentes no painel, mas não tem como conferir o 
 
 ### Entrada e saída (actions do admin, `app/admin/actions.ts`)
 
-- `startGuestPreview()`: `requireAdmin()` → seta cookie `guest_preview` → `redirect("/")`.
+- `startGuestPreview()`: `requireAdmin()` → destrói eventual sessão de convidado do próprio navegador (`destroySession()`, para o preview nunca ser mascarado por uma sessão real do admin-convidado) → seta cookie `guest_preview` → `redirect("/")`.
 - `stopGuestPreview()`: apaga o cookie → `redirect("/admin/resumo")`. Não exige admin (só limpa cookie próprio).
 
 ### Botão no painel
@@ -51,7 +51,7 @@ O admin edita textos, fotos e presentes no painel, mas não tem como conferir o 
 
 ### Banner de preview
 
-- Componente `PreviewBanner` (server component async em `components/guest/preview-banner.tsx`): verifica sozinho cookie de preview + sessão admin; renderiza `null` fora do preview.
+- Componente `PreviewBanner` (server component async em `components/guest/preview-banner.tsx`): verifica sozinho cookie de preview + sessão admin **e ausência de sessão de convidado real** (mesma condição do `requireGuest`); renderiza `null` fora do preview. Assim o banner nunca aparece quando as ações são reais.
 - Faixa fina fixa no topo: "Modo de visualização — nada será salvo" + botão "Voltar ao admin" (form + `stopGuestPreview`).
 - Incluído nas 5 páginas do convidado: `/` (login), `/convite`, `/presenca`, `/presentes`, `/confirmacao`.
 - Na tela `/`, o banner aparece mesmo sem `requireGuest()` (a página não exige sessão) — é o que sinaliza ao admin que ele está no preview.
