@@ -42,6 +42,7 @@ export type Database = {
           guest_id: string
           id: string
           quantity: number
+          updated_at: string
         }
         Insert: {
           created_at?: string
@@ -49,6 +50,7 @@ export type Database = {
           guest_id: string
           id?: string
           quantity?: number
+          updated_at?: string
         }
         Update: {
           created_at?: string
@@ -56,6 +58,7 @@ export type Database = {
           guest_id?: string
           id?: string
           quantity?: number
+          updated_at?: string
         }
         Relationships: [
           {
