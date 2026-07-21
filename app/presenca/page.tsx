@@ -1,0 +1,28 @@
+import Link from "next/link";
+import { AttendanceList, type Member } from "@/components/guest/attendance-list";
+import { requireGuest } from "@/lib/guest-data";
+
+export default async function PresencaPage() {
+  const { guest, group } = await requireGuest();
+  const members: Member[] = group.map((g) => ({
+    id: g.id,
+    name: g.name,
+    isYou: g.id === guest.id,
+    confirmed: Boolean(g.confirmed_at),
+  }));
+
+  return (
+    <main className="flex flex-1 flex-col px-6 pb-7 pt-14">
+      <Link href="/convite" className="btn-back">← Voltar</Link>
+      <h1 className="mt-5 font-display text-[29px] font-semibold leading-[1.12] text-ink">
+        Quem vai
+        <br />
+        comparecer?
+      </h1>
+      <p className="mt-2.5 text-[13.5px] leading-relaxed text-inkmuted">
+        Seu convite é individual e inclui as pessoas abaixo. Marque quem vai poder ir.
+      </p>
+      <AttendanceList members={members} />
+    </main>
+  );
+}
