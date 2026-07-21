@@ -7,7 +7,7 @@ const initialSave: SettingsState = { error: null, ok: false };
 const initialUpload: UploadState = { error: null, url: null };
 
 export function SitePhotoForm({ field, label, currentUrl }: {
-  field: "hero_image_url" | "home_image_url";
+  field: "hero_image_url" | "home_image_url" | "favicon_url";
   label: string;
   currentUrl: string | null;
 }) {

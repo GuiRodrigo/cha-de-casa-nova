@@ -59,7 +59,7 @@ export default async function LoginPage() {
       <div className="shell flex flex-1 flex-col px-6 pb-8 pt-7">
         <h2 className="font-display text-2xl font-semibold text-ink">Que bom te ver por aqui!</h2>
         <p className="mt-1.5 text-sm leading-relaxed text-inkmuted">
-          Identifique-se para confirmar sua presença e escolher um presente.
+          {siteText(settings, "login_hint") ?? "Identifique-se para confirmar sua presença e escolher um presente."}
         </p>
         <div className="mt-6 flex flex-1 flex-col">
           <LoginForm />

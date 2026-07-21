@@ -251,6 +251,7 @@ export async function saveSiteTexts(_prev: SettingsState, formData: FormData): P
     couple_names: val("coupleNames"),
     welcome_text: val("welcomeText"),
     message: val("message"),
+    login_hint: val("loginHint"),
   };
   const { error } = await supabase.from("settings").update({ site_texts: merged }).eq("id", 1);
   if (error) return { error: "Não deu certo salvar. Tente de novo.", ok: false };
@@ -261,13 +262,13 @@ export async function saveSitePhoto(_prev: SettingsState, formData: FormData): P
   await requireAdmin();
   const field = String(formData.get("field") ?? "");
   const url = String(formData.get("url") ?? "").trim() || null;
-  if (field !== "hero_image_url" && field !== "home_image_url") {
+  if (field !== "hero_image_url" && field !== "home_image_url" && field !== "favicon_url") {
     return { error: "Campo inválido.", ok: false };
   }
   const supabase = createAdminClient();
   const { data: cur } = await supabase
     .from("settings")
-    .select("hero_image_url, home_image_url")
+    .select("hero_image_url, home_image_url, favicon_url")
     .eq("id", 1)
     .maybeSingle();
   const previous = cur?.[field] ?? null;

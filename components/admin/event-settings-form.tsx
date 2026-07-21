@@ -16,7 +16,7 @@ function Feedback({ state }: { state: SettingsState }) {
 
 export type EventDefaults = {
   eventDate: string; eventTime: string; address: string; mapsUrl: string; rsvpDeadline: string;
-  coupleNames: string; welcomeText: string; message: string;
+  coupleNames: string; welcomeText: string; message: string; loginHint: string;
 };
 
 export function EventSettingsForm({ defaults }: { defaults: EventDefaults }) {
@@ -68,6 +68,10 @@ export function EventSettingsForm({ defaults }: { defaults: EventDefaults }) {
         <div>
           <label htmlFor="message" className="label-upper">Recado do casal</label>
           <textarea id="message" name="message" defaultValue={defaults.message} rows={3} className={inputCls} />
+        </div>
+        <div>
+          <label htmlFor="loginHint" className="label-upper">Frase do login</label>
+          <input id="loginHint" name="loginHint" defaultValue={defaults.loginHint} placeholder="Identifique-se para confirmar sua presença e escolher um presente." className={inputCls} />
         </div>
         <Feedback state={textState} />
         <button type="submit" disabled={textPending} className="btn-primary">
