@@ -19,7 +19,7 @@ export default async function ConvitePage() {
         <h1 className="font-display text-[28px] font-semibold leading-[1.1] text-ink">{firstName}</h1>
       </div>
       {settings?.home_image_url && (
-        <div className="px-5 pt-4 md:px-0 md:pt-2">
+        <div className="shell px-5 pt-4 md:max-w-none md:px-0 md:pt-2">
           <div className="h-[250px] overflow-hidden rounded-[20px] md:h-[320px] md:rounded-none">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={settings.home_image_url} alt="" className="h-full w-full object-cover" />
