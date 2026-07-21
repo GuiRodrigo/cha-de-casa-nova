@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   parsePriceToCents, validateGiftLimits, validateGuestInput, validateImageMeta,
 } from "../admin-validate";
+import { parseConvitePayload } from "../admin-validate";
 
 describe("validateGuestInput", () => {
   it("aceita nome e telefone válidos", () => {
@@ -52,5 +53,40 @@ describe("validateImageMeta", () => {
     expect(validateImageMeta("image/gif", 1024)).toBe("Use uma imagem JPG, PNG ou WebP.");
     expect(validateImageMeta("application/pdf", 1024)).toBe("Use uma imagem JPG, PNG ou WebP.");
     expect(validateImageMeta("image/jpeg", 5 * 1024 * 1024 + 1)).toBe("A imagem pode ter no máximo 5 MB.");
+  });
+});
+
+describe("parseConvitePayload", () => {
+  const g = (over: Record<string, unknown> = {}) => ({ id: null, name: "Ana Silva", phone: "(11) 98765-4321", resetAnswer: false, ...over });
+
+  it("payload válido normaliza telefone e preserva flags", () => {
+    const r = parseConvitePayload(JSON.stringify([g(), g({ id: "abc", name: "Bia Reis", resetAnswer: true })]), "[]");
+    expect(r).toEqual({
+      ok: true,
+      guests: [
+        { id: null, name: "Ana Silva", phone: "11987654321", resetAnswer: false },
+        { id: "abc", name: "Bia Reis", phone: "11987654321", resetAnswer: true },
+      ],
+      removedIds: [],
+    });
+  });
+  it("JSON malformado e formas erradas falham genérico", () => {
+    expect(parseConvitePayload("{", "[]").ok).toBe(false);
+    expect(parseConvitePayload("{}", "[]").ok).toBe(false);
+    expect(parseConvitePayload("[]", "{").ok).toBe(false);
+  });
+  it("lista vazia exige um convidado", () => {
+    const r = parseConvitePayload("[]", "[]");
+    expect(r).toEqual({ ok: false, error: "O convite precisa de pelo menos um convidado." });
+  });
+  it("convidado inválido no meio rejeita tudo com a mensagem da validação", () => {
+    const r = parseConvitePayload(JSON.stringify([g(), g({ phone: "123" })]), "[]");
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toBe("Telefone precisa ter DDD + número (10 ou 11 dígitos).");
+  });
+  it("removedIds filtra não-strings", () => {
+    const r = parseConvitePayload(JSON.stringify([g()]), JSON.stringify(["x", 1, "", "y"]));
+    if (r.ok) expect(r.removedIds).toEqual(["x", "y"]);
+    expect(r.ok).toBe(true);
   });
 });
