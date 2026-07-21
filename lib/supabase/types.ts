@@ -152,6 +152,7 @@ export type Database = {
         Row: {
           confirmed_at: string | null
           created_at: string
+          declined_at: string | null
           group_id: string | null
           id: string
           name: string
@@ -161,6 +162,7 @@ export type Database = {
         Insert: {
           confirmed_at?: string | null
           created_at?: string
+          declined_at?: string | null
           group_id?: string | null
           id?: string
           name: string
@@ -170,6 +172,7 @@ export type Database = {
         Update: {
           confirmed_at?: string | null
           created_at?: string
+          declined_at?: string | null
           group_id?: string | null
           id?: string
           name?: string
@@ -192,8 +195,11 @@ export type Database = {
           admin_password_hash: string | null
           event_date: string | null
           event_time: string | null
+          hero_image_url: string | null
+          home_image_url: string | null
           id: number
           maps_url: string | null
+          rsvp_deadline: string | null
           site_texts: Json
           updated_at: string
         }
@@ -202,8 +208,11 @@ export type Database = {
           admin_password_hash?: string | null
           event_date?: string | null
           event_time?: string | null
+          hero_image_url?: string | null
+          home_image_url?: string | null
           id?: number
           maps_url?: string | null
+          rsvp_deadline?: string | null
           site_texts?: Json
           updated_at?: string
         }
@@ -212,8 +221,11 @@ export type Database = {
           admin_password_hash?: string | null
           event_date?: string | null
           event_time?: string | null
+          hero_image_url?: string | null
+          home_image_url?: string | null
           id?: number
           maps_url?: string | null
+          rsvp_deadline?: string | null
           site_texts?: Json
           updated_at?: string
         }
