@@ -97,35 +97,6 @@ export async function getDashboard(): Promise<DashboardData> {
   };
 }
 
-export async function getGuestsGrouped(): Promise<{
-  groups: { id: string | null; name: string; guests: GuestRow[] }[];
-}> {
-  const supabase = createAdminClient();
-  const [guestsRes, groupsRes] = await Promise.all([
-    supabase.from("guests").select("*").order("name"),
-    supabase.from("guest_groups").select("*").order("name"),
-  ]);
-  const guests = guestsRes.data ?? [];
-  const groups = (groupsRes.data ?? []).map((gr) => ({
-    id: gr.id as string | null,
-    name: gr.name,
-    guests: guests.filter((g) => g.group_id === gr.id),
-  }));
-  const ungrouped = guests.filter((g) => !g.group_id);
-  if (ungrouped.length) groups.push({ id: null, name: "Sem grupo", guests: ungrouped });
-  return { groups };
-}
-
-export async function getGuest(id: string): Promise<GuestRow | null> {
-  const { data } = await createAdminClient().from("guests").select("*").eq("id", id).maybeSingle();
-  return data;
-}
-
-export async function getGroups(): Promise<{ id: string; name: string }[]> {
-  const { data } = await createAdminClient().from("guest_groups").select("id, name").order("name");
-  return data ?? [];
-}
-
 export type Convite = { id: string; name: string; guests: GuestRow[] };
 
 export async function getConvites(): Promise<Convite[]> {

@@ -1,18 +1,15 @@
 import Link from "next/link";
-import { GuestForm } from "@/components/admin/guest-form";
-import { getGroups, requireAdmin } from "@/lib/admin-data";
+import { ConviteForm } from "@/components/admin/convite-form";
+import { getAllGuestPhones, requireAdmin } from "@/lib/admin-data";
 
-export default async function NovoConvidadoPage() {
+export default async function NovoConvitePage() {
   await requireAdmin();
-  const groups = await getGroups();
+  const allPhones = await getAllGuestPhones();
   return (
     <main className="shell flex flex-col gap-4 px-5 py-6">
       <Link href="/admin/convidados" className="btn-back">← Voltar</Link>
-      <h1 className="font-display text-xl font-semibold text-ink">Novo convidado</h1>
-      <GuestForm
-        guest={{ id: null, name: "", phone: "", groupId: null, answered: false, duplicatePhoneOf: null }}
-        groups={groups}
-      />
+      <h1 className="font-display text-xl font-semibold text-ink">Novo convite</h1>
+      <ConviteForm convite={{ id: null, name: "", guests: [] }} allPhones={allPhones} />
     </main>
   );
 }
