@@ -3,7 +3,8 @@
 import { redirect } from "next/navigation";
 import { normalizeName, normalizePhone } from "@/lib/format";
 import { requireGuest } from "@/lib/guest-data";
-import { createSession, destroySession } from "@/lib/session";
+import { createSession, destroySession, getSessionGuestId } from "@/lib/session";
+import { disablePreview, isPreviewActive } from "@/lib/preview";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export type LoginState = { error: string | null };
@@ -24,9 +25,10 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
 }
 
 export async function saveAttendance(confirmedIds: string[]): Promise<void> {
-  const { group } = await requireGuest();
+  const { group, isPreview } = await requireGuest();
   const valid = new Set(group.map((g) => g.id));
   const confirmed = confirmedIds.filter((id) => valid.has(id));
+  if (isPreview) redirect(confirmed.length > 0 ? "/presentes" : "/confirmacao");
   const now = new Date().toISOString();
   const supabase = createAdminClient();
   for (const member of group) {
@@ -52,8 +54,9 @@ export type SetGiftResult =
   | { ok: false; error: "sold_out" | "unavailable" | "generic" };
 
 export async function setGift(giftId: string, quantity: number): Promise<SetGiftResult> {
-  const { guest } = await requireGuest();
+  const { guest, isPreview } = await requireGuest();
   if (!Number.isInteger(quantity) || quantity < 0) return { ok: false, error: "generic" };
+  if (isPreview) return { ok: true };
   const supabase = createAdminClient();
   const { error } =
     quantity === 0
@@ -71,6 +74,8 @@ export async function setGift(giftId: string, quantity: number): Promise<SetGift
 }
 
 export async function logout(): Promise<void> {
+  const wasPreview = !(await getSessionGuestId()) && (await isPreviewActive());
   await destroySession();
-  redirect("/");
+  await disablePreview();
+  redirect(wasPreview ? "/admin/resumo" : "/");
 }
