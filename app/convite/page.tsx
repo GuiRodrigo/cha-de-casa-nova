@@ -14,19 +14,19 @@ export default async function ConvitePage() {
 
   return (
     <main className="flex flex-1 flex-col pb-2">
-      <div className="px-6 pt-14">
+      <div className="shell px-6 pt-14">
         <div className="text-[13px] text-inkmuted">Olá,</div>
         <h1 className="font-display text-[28px] font-semibold leading-[1.1] text-ink">{firstName}</h1>
       </div>
       {settings?.home_image_url && (
-        <div className="px-5 pt-4">
-          <div className="h-[250px] overflow-hidden rounded-[20px]">
+        <div className="px-5 pt-4 md:px-0 md:pt-2">
+          <div className="h-[250px] overflow-hidden rounded-[20px] md:h-[320px] md:rounded-none">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={settings.home_image_url} alt="" className="h-full w-full object-cover" />
           </div>
         </div>
       )}
-      <div className="px-6 pt-5">
+      <div className="shell px-6 pt-5">
         {couple && (
           <h2 className="font-display text-[26px] font-semibold leading-[1.15] text-ink">{couple}</h2>
         )}
@@ -35,12 +35,12 @@ export default async function ConvitePage() {
         </p>
       </div>
       {settings && (
-        <div className="mt-6">
+        <div className="shell mt-6 px-5">
           <InfoCard settings={settings} />
         </div>
       )}
       {message && (
-        <div className="px-8 pt-8 text-center">
+        <div className="shell px-8 pt-8 text-center">
           <div className="mx-auto h-px w-[30px] bg-line" />
           <h3 className="mt-4 font-display text-[21px] font-semibold text-ink">Um recado nosso</h3>
           <p className="mt-2.5 font-display text-lg italic leading-[1.55] text-inkmuted">

@@ -26,10 +26,8 @@ export default function RootLayout({
         "font-sans"
       )}
     >
-      <body className="min-h-dvh bg-canvas text-ink">
-        <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-white shadow-[0_0_60px_rgba(45,45,70,0.12)]">
-          {children}
-        </div>
+      <body className="min-h-dvh bg-white text-ink">
+        <div className="flex min-h-dvh flex-col">{children}</div>
       </body>
     </html>
   );

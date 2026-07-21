@@ -82,7 +82,7 @@ export function InfoCard({ settings }: { settings: SettingsRow }) {
 
   if (rows.length === 0) return null;
   return (
-    <div className="mx-5 divide-y divide-line rounded-app border border-line">
+    <div className="divide-y divide-line rounded-app border border-line">
       {rows}
     </div>
   );

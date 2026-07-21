@@ -7,7 +7,7 @@ export default async function PresentesPage() {
   const sections = await getGiftSections(guest.id);
 
   return (
-    <main className="flex flex-1 flex-col px-5 pt-14">
+    <main className="shell flex flex-1 flex-col px-5 pt-14">
       <div className="px-1">
         <Link href="/presenca" className="btn-back">← Voltar</Link>
         <h1 className="mt-5 font-display text-[28px] font-semibold text-ink">Lista de presentes</h1>

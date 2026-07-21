@@ -21,7 +21,7 @@ export default async function ConfirmacaoPage() {
   const chosen = (selections ?? []).filter((s) => s.gifts);
 
   return (
-    <main className="flex flex-1 flex-col items-center justify-center px-7 py-10 text-center">
+    <main className="shell flex flex-1 flex-col items-center justify-center px-7 py-10 text-center">
       <div className="flex h-[84px] w-[84px] items-center justify-center rounded-full border-[1.5px] border-brandsoft bg-softbg text-brand">
         <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
           <path d="M5 12.5l4.5 4.5L19 7" />

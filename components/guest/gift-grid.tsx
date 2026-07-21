@@ -63,7 +63,7 @@ export function GiftGrid({ sections }: { sections: GiftSection[] }) {
           {section.title && (
             <h2 className="label-upper px-1 pb-2">{section.title}</h2>
           )}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
             {section.gifts.map((g) => {
               const n = qty[g.id] ?? 0;
               const on = n > 0;
