@@ -20,6 +20,7 @@ export function GiftGrid({ sections }: { sections: GiftSection[] }) {
   const [qty, setQty] = useState<Record<string, number>>(() =>
     Object.fromEntries(allGifts.map((g) => [g.id, g.myQuantity]))
   );
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -32,6 +33,8 @@ export function GiftGrid({ sections }: { sections: GiftSection[] }) {
   };
 
   const apply = (gift: GiftView, next: number) => {
+    if (busyId !== null) return;
+    setBusyId(gift.id);
     const prev = qty[gift.id] ?? 0;
     setQty((q) => ({ ...q, [gift.id]: next }));
     startTransition(async () => {
@@ -41,6 +44,7 @@ export function GiftGrid({ sections }: { sections: GiftSection[] }) {
         showToast(TOAST_MESSAGES[res.error]);
       }
       router.refresh();
+      setBusyId(null);
     });
   };
 
@@ -80,6 +84,7 @@ export function GiftGrid({ sections }: { sections: GiftSection[] }) {
                     <button
                       type="button"
                       aria-label={on ? `Remover ${g.name}` : `Escolher ${g.name}`}
+                      disabled={busyId !== null}
                       onClick={() => apply(g, on ? 0 : 1)}
                       className={`absolute right-2 top-2 flex h-[30px] w-[30px] items-center justify-center rounded-full text-[15px] font-extrabold shadow-[0_2px_8px_rgba(45,45,70,0.18)] ${
                         on ? "bg-brand text-white" : "bg-white text-inkmuted"
@@ -109,6 +114,7 @@ export function GiftGrid({ sections }: { sections: GiftSection[] }) {
                       <div className="mt-2.5 flex items-center justify-between rounded-full border border-line px-1 py-1">
                         <button
                           type="button" aria-label="Diminuir quantidade"
+                          disabled={busyId !== null}
                           onClick={() => apply(g, n - 1)}
                           className="flex h-7 w-7 items-center justify-center rounded-full bg-softbg text-base font-bold text-ink"
                         >
@@ -117,7 +123,7 @@ export function GiftGrid({ sections }: { sections: GiftSection[] }) {
                         <span className="text-sm font-extrabold text-ink">{n}</span>
                         <button
                           type="button" aria-label="Aumentar quantidade"
-                          disabled={n >= g.maxSelectable}
+                          disabled={busyId !== null || n >= g.maxSelectable}
                           onClick={() => apply(g, n + 1)}
                           className="flex h-7 w-7 items-center justify-center rounded-full bg-softbg text-base font-bold text-ink disabled:opacity-35"
                         >
