@@ -126,6 +126,35 @@ export async function getGroups(): Promise<{ id: string; name: string }[]> {
   return data ?? [];
 }
 
+export type Convite = { id: string; name: string; guests: GuestRow[] };
+
+export async function getConvites(): Promise<Convite[]> {
+  const supabase = createAdminClient();
+  const [groupsRes, guestsRes] = await Promise.all([
+    supabase.from("guest_groups").select("*").order("name"),
+    supabase.from("guests").select("*").order("name"),
+  ]);
+  const guests = guestsRes.data ?? [];
+  return (groupsRes.data ?? []).map((gr) => ({
+    id: gr.id,
+    name: gr.name,
+    guests: guests.filter((g) => g.group_id === gr.id),
+  }));
+}
+
+export async function getConvite(id: string): Promise<Convite | null> {
+  const supabase = createAdminClient();
+  const { data: group } = await supabase.from("guest_groups").select("*").eq("id", id).maybeSingle();
+  if (!group) return null;
+  const { data: guests } = await supabase.from("guests").select("*").eq("group_id", id).order("created_at");
+  return { id: group.id, name: group.name, guests: guests ?? [] };
+}
+
+export async function getAllGuestPhones(): Promise<{ id: string; name: string; phone: string }[]> {
+  const { data } = await createAdminClient().from("guests").select("id, name, phone");
+  return data ?? [];
+}
+
 export type AdminGiftRow = GiftRowDb & { taken: number };
 
 export async function getGiftsAdmin(): Promise<{

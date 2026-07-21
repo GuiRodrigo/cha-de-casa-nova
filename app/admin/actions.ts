@@ -4,7 +4,7 @@ import { compare, hash } from "bcryptjs";
 import { redirect } from "next/navigation";
 import { createAdminSession, destroyAdminSession, isAdminSessionValid } from "@/lib/admin-session";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { parsePriceToCents, validateGiftLimits, validateGuestInput, validateImageMeta } from "@/lib/admin-validate";
+import { parseConvitePayload, parsePriceToCents, validateGiftLimits, validateGuestInput, validateImageMeta } from "@/lib/admin-validate";
 import { requireAdmin } from "@/lib/admin-data";
 import { normalizePhone } from "@/lib/format";
 import type { Database } from "@/lib/supabase/types";
@@ -109,6 +109,71 @@ export async function saveGroup(formData: FormData): Promise<void> {
 }
 
 export async function deleteGroup(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  if (id) await createAdminClient().from("guest_groups").delete().eq("id", id);
+  redirect("/admin/convidados");
+}
+
+export type SaveConviteState = { error: string | null };
+
+export async function saveConvite(_prev: SaveConviteState, formData: FormData): Promise<SaveConviteState> {
+  await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  const name = String(formData.get("name") ?? "").trim();
+  if (!name) return { error: "Dê um nome ao convite." };
+  const parsed = parseConvitePayload(
+    String(formData.get("payload") ?? ""),
+    String(formData.get("removedIds") ?? "[]")
+  );
+  if (!parsed.ok) return { error: parsed.error };
+  const remainingExisting = parsed.guests.filter((g) => g.id && !parsed.removedIds.includes(g.id!));
+  const newOnes = parsed.guests.filter((g) => !g.id);
+  if (remainingExisting.length + newOnes.length === 0) {
+    return { error: "O convite precisa de pelo menos um convidado." };
+  }
+
+  const supabase = createAdminClient();
+  let conviteId = id;
+  if (conviteId) {
+    const { error } = await supabase.from("guest_groups").update({ name }).eq("id", conviteId);
+    if (error) return { error: "Não deu certo salvar. Tente de novo." };
+  } else {
+    const { data, error } = await supabase.from("guest_groups").insert({ name }).select("id").single();
+    if (error || !data) return { error: "Não deu certo salvar. Tente de novo." };
+    conviteId = data.id;
+  }
+
+  const { data: existing } = await supabase.from("guests").select("id").eq("group_id", conviteId);
+  const existingIds = new Set((existing ?? []).map((g) => g.id));
+
+  for (const rid of parsed.removedIds) {
+    if (!existingIds.has(rid)) continue;
+    const { error } = await supabase.from("guests").delete().eq("id", rid);
+    if (error) throw new Error("Falha ao salvar convite");
+  }
+  for (const g of parsed.guests) {
+    if (g.id && parsed.removedIds.includes(g.id)) continue;
+    if (g.id) {
+      if (!existingIds.has(g.id)) continue;
+      const patch: Database["public"]["Tables"]["guests"]["Update"] = {
+        name: g.name, phone: g.phone, group_id: conviteId,
+      };
+      if (g.resetAnswer) {
+        patch.confirmed_at = null;
+        patch.declined_at = null;
+      }
+      const { error } = await supabase.from("guests").update(patch).eq("id", g.id);
+      if (error) throw new Error("Falha ao salvar convite");
+    } else {
+      const { error } = await supabase.from("guests").insert({ name: g.name, phone: g.phone, group_id: conviteId });
+      if (error) throw new Error("Falha ao salvar convite");
+    }
+  }
+  redirect("/admin/convidados");
+}
+
+export async function deleteConvite(formData: FormData): Promise<void> {
   await requireAdmin();
   const id = String(formData.get("id") ?? "");
   if (id) await createAdminClient().from("guest_groups").delete().eq("id", id);

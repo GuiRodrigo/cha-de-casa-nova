@@ -60,12 +60,11 @@ export async function requireGuest(): Promise<{ guest: GuestRow; group: GuestRow
   const supabase = createAdminClient();
   const { data: guest } = await supabase.from("guests").select("*").eq("id", guestId).maybeSingle();
   if (!guest) redirect("/");
-  let group: GuestRow[] = [guest];
-  if (guest.group_id) {
-    const { data: members } = await supabase
-      .from("guests").select("*").eq("group_id", guest.group_id).order("created_at");
-    if (members) group = [guest, ...members.filter((m) => m.id !== guest.id)];
-  }
+  const { data: members } = await supabase
+    .from("guests").select("*").eq("group_id", guest.group_id).order("created_at");
+  const group: GuestRow[] = members
+    ? [guest, ...members.filter((m) => m.id !== guest.id)]
+    : [guest];
   return { guest, group };
 }
 
