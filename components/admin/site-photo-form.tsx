@@ -45,7 +45,6 @@ export function SitePhotoForm({ field, label, currentUrl }: {
       <form action={saveAction}>
         <input type="hidden" name="field" value={field} />
         <input type="hidden" name="url" value={url} />
-        <input type="hidden" name="oldUrl" value={currentUrl ?? ""} />
         {saveState.error && <p role="alert" className="text-sm font-semibold text-red-600">{saveState.error}</p>}
         {saveState.ok && <p role="status" className="text-sm font-semibold text-brand">Salvo ✓</p>}
         <button type="submit" disabled={saving} className="btn-ghost mt-2">

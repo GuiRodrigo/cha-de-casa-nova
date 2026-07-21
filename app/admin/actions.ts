@@ -208,7 +208,11 @@ async function deleteStorageImageIfOurs(url: string): Promise<void> {
   if (index === -1) return;
   const path = url.slice(index + BUCKET_URL_MARKER.length);
   if (!path) return;
-  await createAdminClient().storage.from("images").remove([decodeURIComponent(path)]);
+  try {
+    await createAdminClient().storage.from("images").remove([decodeURIComponent(path)]);
+  } catch {
+    // best-effort deletion must never fail the save
+  }
 }
 
 export type SettingsState = { error: string | null; ok: boolean };
@@ -251,17 +255,23 @@ export async function saveSitePhoto(_prev: SettingsState, formData: FormData): P
   await requireAdmin();
   const field = String(formData.get("field") ?? "");
   const url = String(formData.get("url") ?? "").trim() || null;
-  const oldUrl = String(formData.get("oldUrl") ?? "").trim();
   if (field !== "hero_image_url" && field !== "home_image_url") {
     return { error: "Campo inválido.", ok: false };
   }
+  const supabase = createAdminClient();
+  const { data: cur } = await supabase
+    .from("settings")
+    .select("hero_image_url, home_image_url")
+    .eq("id", 1)
+    .maybeSingle();
+  const previous = cur?.[field] ?? null;
   const patch: Database["public"]["Tables"]["settings"]["Update"] = { [field]: url };
-  const { error } = await createAdminClient()
+  const { error } = await supabase
     .from("settings")
     .update(patch)
     .eq("id", 1);
   if (error) return { error: "Não deu certo salvar. Tente de novo.", ok: false };
-  if (oldUrl && oldUrl !== url) await deleteStorageImageIfOurs(oldUrl);
+  if (previous && previous !== url) await deleteStorageImageIfOurs(previous);
   return { error: null, ok: true };
 }
 
