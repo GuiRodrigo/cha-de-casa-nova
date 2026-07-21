@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { GiftGrid } from "@/components/guest/gift-grid";
+import { PreviewBanner } from "@/components/guest/preview-banner";
 import { getGiftSections, requireGuest } from "@/lib/guest-data";
 
 export default async function PresentesPage() {
@@ -8,6 +9,7 @@ export default async function PresentesPage() {
 
   return (
     <main className="shell flex flex-1 flex-col px-5 pt-14">
+      <PreviewBanner />
       <div className="px-1">
         <Link href="/presenca" className="btn-back">← Voltar</Link>
         <h1 className="mt-5 font-display text-[28px] font-semibold text-ink">Lista de presentes</h1>

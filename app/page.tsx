@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/guest/login-form";
+import { PreviewBanner } from "@/components/guest/preview-banner";
 import { formatDateUpper } from "@/lib/format";
 import { getSettings, siteText } from "@/lib/guest-data";
 import { getSessionGuestId } from "@/lib/session";
@@ -19,6 +20,7 @@ export default async function LoginPage() {
 
   return (
     <main className="flex flex-1 flex-col">
+      <PreviewBanner />
       <div className="relative h-[45dvh] min-h-[300px] shrink-0 bg-softbg">
         {settings?.hero_image_url && (
           // eslint-disable-next-line @next/next/no-img-element

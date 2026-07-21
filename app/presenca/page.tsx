@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AttendanceList, type Member } from "@/components/guest/attendance-list";
+import { PreviewBanner } from "@/components/guest/preview-banner";
 import { requireGuest } from "@/lib/guest-data";
 
 export default async function PresencaPage() {
@@ -13,6 +14,7 @@ export default async function PresencaPage() {
 
   return (
     <main className="shell flex flex-1 flex-col px-6 pb-7 pt-14">
+      <PreviewBanner />
       <Link href="/convite" className="btn-back">← Voltar</Link>
       <h1 className="mt-5 font-display text-[29px] font-semibold leading-[1.12] text-ink">
         Quem vai

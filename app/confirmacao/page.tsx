@@ -1,15 +1,19 @@
 import { redirect } from "next/navigation";
 import { logout } from "@/app/actions";
+import { PreviewBanner } from "@/components/guest/preview-banner";
 import { formatDayMonth } from "@/lib/format";
 import { getSettings, requireGuest } from "@/lib/guest-data";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export default async function ConfirmacaoPage() {
-  const { guest, group } = await requireGuest();
-  const anyAnswer = group.some((g) => g.confirmed_at || g.declined_at);
+  const { guest, group, isPreview } = await requireGuest();
+  const displayGroup = isPreview
+    ? group.map((g) => ({ ...g, confirmed_at: g.confirmed_at ?? new Date().toISOString() }))
+    : group;
+  const anyAnswer = displayGroup.some((g) => g.confirmed_at || g.declined_at);
   if (!anyAnswer) redirect("/presenca");
 
-  const confirmed = group.filter((g) => g.confirmed_at);
+  const confirmed = displayGroup.filter((g) => g.confirmed_at);
   const anyConfirmed = confirmed.length > 0;
   const settings = await getSettings();
   const eventDay = settings?.event_date ? formatDayMonth(settings.event_date) : null;
@@ -21,6 +25,8 @@ export default async function ConfirmacaoPage() {
   const chosen = (selections ?? []).filter((s) => s.gifts);
 
   return (
+    <>
+    <PreviewBanner />
     <main className="shell flex flex-1 flex-col items-center justify-center px-7 py-10 text-center">
       <div className="flex h-[84px] w-[84px] items-center justify-center rounded-full border-[1.5px] border-brandsoft bg-softbg text-brand">
         <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
@@ -72,5 +78,6 @@ export default async function ConfirmacaoPage() {
         <button type="submit" className="btn-ghost">Voltar ao início</button>
       </form>
     </main>
+    </>
   );
 }

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FixedCta } from "@/components/guest/fixed-cta";
+import { PreviewBanner } from "@/components/guest/preview-banner";
 import { InfoCard } from "@/components/guest/info-card";
 import { getSettings, requireGuest, siteText } from "@/lib/guest-data";
 
@@ -14,6 +15,7 @@ export default async function ConvitePage() {
 
   return (
     <main className="flex flex-1 flex-col pb-2">
+      <PreviewBanner />
       <div className="shell px-6 pt-14">
         <div className="text-[13px] text-inkmuted">Olá,</div>
         <h1 className="font-display text-[28px] font-semibold leading-[1.1] text-ink">{firstName}</h1>
