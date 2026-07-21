@@ -156,7 +156,7 @@ export type Database = {
           confirmed_at: string | null
           created_at: string
           declined_at: string | null
-          group_id: string | null
+          group_id: string
           id: string
           name: string
           phone: string
@@ -166,7 +166,7 @@ export type Database = {
           confirmed_at?: string | null
           created_at?: string
           declined_at?: string | null
-          group_id?: string | null
+          group_id: string
           id?: string
           name: string
           phone: string
@@ -176,7 +176,7 @@ export type Database = {
           confirmed_at?: string | null
           created_at?: string
           declined_at?: string | null
-          group_id?: string | null
+          group_id?: string
           id?: string
           name?: string
           phone?: string
@@ -198,6 +198,7 @@ export type Database = {
           admin_password_hash: string | null
           event_date: string | null
           event_time: string | null
+          favicon_url: string | null
           hero_image_url: string | null
           home_image_url: string | null
           id: number
@@ -211,6 +212,7 @@ export type Database = {
           admin_password_hash?: string | null
           event_date?: string | null
           event_time?: string | null
+          favicon_url?: string | null
           hero_image_url?: string | null
           home_image_url?: string | null
           id?: number
@@ -224,6 +226,7 @@ export type Database = {
           admin_password_hash?: string | null
           event_date?: string | null
           event_time?: string | null
+          favicon_url?: string | null
           hero_image_url?: string | null
           home_image_url?: string | null
           id?: number

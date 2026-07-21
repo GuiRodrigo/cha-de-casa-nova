@@ -74,6 +74,8 @@ export async function saveGuest(_prev: SaveGuestState, formData: FormData): Prom
     groupId = data.id;
   }
 
+  if (!groupId) return { error: "Todo convidado precisa de um convite." };
+
   const patch: Database["public"]["Tables"]["guests"]["Update"] = { name, phone, group_id: groupId };
   if (resetAnswer) {
     patch.confirmed_at = null;
