@@ -3,6 +3,8 @@
 import { compare, hash } from "bcryptjs";
 import { redirect } from "next/navigation";
 import { createAdminSession, destroyAdminSession, isAdminSessionValid } from "@/lib/admin-session";
+import { disablePreview, enablePreview } from "@/lib/preview";
+import { destroySession } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseConvitePayload, parsePriceToCents, validateGiftLimits, validateImageMeta } from "@/lib/admin-validate";
 import { requireAdmin } from "@/lib/admin-data";
@@ -300,4 +302,16 @@ export async function moveCategory(formData: FormData): Promise<void> {
     }
   }
   redirect("/admin/presentes");
+}
+
+export async function startGuestPreview(): Promise<void> {
+  await requireAdmin();
+  await destroySession(); // preview nunca mascarado por sessão real de convidado do admin
+  await enablePreview();
+  redirect("/");
+}
+
+export async function stopGuestPreview(): Promise<void> {
+  await disablePreview();
+  redirect("/admin/resumo");
 }

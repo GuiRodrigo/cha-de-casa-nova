@@ -1,5 +1,5 @@
 import { TabBar } from "@/components/admin/tab-bar";
-import { adminLogout } from "@/app/admin/actions";
+import { adminLogout, startGuestPreview } from "@/app/admin/actions";
 
 export default function PainelLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -9,6 +9,9 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
           <div className="label-upper">Admin · Chá de casa nova</div>
           <div className="flex items-center gap-6">
             <TabBar variant="top" />
+            <form action={startGuestPreview}>
+              <button type="submit" className="text-sm font-bold text-brand">Ver site</button>
+            </form>
             <form action={adminLogout}>
               <button type="submit" className="text-sm font-bold text-inkmuted">Sair</button>
             </form>
