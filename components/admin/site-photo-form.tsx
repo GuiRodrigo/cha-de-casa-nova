@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { saveSitePhoto, uploadImage, type SettingsState, type UploadState } from "@/app/admin/actions";
 
 const initialSave: SettingsState = { error: null, ok: false };
@@ -14,10 +14,11 @@ export function SitePhotoForm({ field, label, currentUrl }: {
   const [saveState, saveAction, saving] = useActionState(saveSitePhoto, initialSave);
   const [upload, uploadAction, uploading] = useActionState(uploadImage, initialUpload);
   const [url, setUrl] = useState(currentUrl ?? "");
-
-  useEffect(() => {
-    if (upload.url) setUrl(upload.url);
-  }, [upload.url]);
+  const [lastUploadUrl, setLastUploadUrl] = useState<string | null>(null);
+  if (upload.url && upload.url !== lastUploadUrl) {
+    setLastUploadUrl(upload.url);
+    setUrl(upload.url);
+  }
 
   return (
     <div className="flex flex-col gap-2 border-t border-line pt-5">

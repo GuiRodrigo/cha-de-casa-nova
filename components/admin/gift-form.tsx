@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { deleteGift, saveGift, uploadImage, type SaveGiftState, type UploadState } from "@/app/admin/actions";
 import { ConfirmSubmit } from "./confirm-submit";
 
@@ -26,10 +26,11 @@ export function GiftForm({ gift, categories }: { gift: GiftFormData; categories:
   const [upload, uploadAction, uploading] = useActionState(uploadImage, initialUpload);
   const [imageUrl, setImageUrl] = useState(gift.imageUrl ?? "");
   const [totalLimit, setTotalLimit] = useState(gift.totalLimit);
-
-  useEffect(() => {
-    if (upload.url) setImageUrl(upload.url);
-  }, [upload.url]);
+  const [lastUploadUrl, setLastUploadUrl] = useState<string | null>(null);
+  if (upload.url && upload.url !== lastUploadUrl) {
+    setLastUploadUrl(upload.url);
+    setImageUrl(upload.url);
+  }
 
   const inputCls =
     "mt-2 w-full rounded-app border-[1.5px] border-line bg-white px-4 py-3.5 text-[15px] text-ink outline-none focus:border-brand";
