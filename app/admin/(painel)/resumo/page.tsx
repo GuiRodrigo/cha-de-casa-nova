@@ -33,7 +33,7 @@ export default async function ResumoPage() {
   const withoutChoices = data.gifts.filter((g) => g.choosers.length === 0);
 
   return (
-    <main className="flex flex-col gap-6 px-5 py-6">
+    <main className="shell flex flex-col gap-6 px-5 py-6">
       <div className="grid grid-cols-3 gap-2">
         {sections.map((s) => (
           <div key={s.key} className="rounded-app border border-line p-3 text-center">

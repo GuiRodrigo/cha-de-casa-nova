@@ -16,7 +16,7 @@ export default async function ConvidadosPage() {
     })),
   }));
   return (
-    <main className="flex flex-col gap-4 px-5 py-6">
+    <main className="shell flex flex-col gap-4 px-5 py-6">
       <div className="flex items-center justify-between">
         <h1 className="font-display text-xl font-semibold text-ink">Convidados</h1>
         <Link href="/admin/convidados/novo" className="rounded-app bg-brand px-4 py-2 text-sm font-bold text-white">

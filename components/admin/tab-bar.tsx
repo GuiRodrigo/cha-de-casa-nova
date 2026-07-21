@@ -10,24 +10,34 @@ const TABS = [
   { href: "/admin/evento", label: "Evento" },
 ];
 
-export function TabBar() {
+export function TabBar({ variant = "bottom" }: { variant?: "bottom" | "top" }) {
   const pathname = usePathname();
-  return (
-    <nav className="sticky bottom-0 z-20 mt-auto grid grid-cols-4 border-t border-line bg-white">
-      {TABS.map((tab) => {
-        const active = pathname.startsWith(tab.href);
-        return (
-          <Link
-            key={tab.href}
-            href={tab.href}
-            className={`py-3.5 text-center font-label text-[11px] font-bold uppercase tracking-[0.08em] ${
-              active ? "text-brand" : "text-inkmuted"
-            }`}
-          >
+  const cls = (active: boolean) =>
+    `font-label text-[11px] font-bold uppercase tracking-[0.08em] ${active ? "text-brand" : "text-inkmuted"}`;
+
+  if (variant === "top") {
+    return (
+      <nav className="hidden items-center gap-6 md:flex">
+        {TABS.map((tab) => (
+          <Link key={tab.href} href={tab.href} className={cls(pathname.startsWith(tab.href))}>
             {tab.label}
           </Link>
-        );
-      })}
+        ))}
+      </nav>
+    );
+  }
+
+  return (
+    <nav className="sticky bottom-0 z-20 mt-auto grid grid-cols-4 border-t border-line bg-white md:hidden">
+      {TABS.map((tab) => (
+        <Link
+          key={tab.href}
+          href={tab.href}
+          className={`py-3.5 text-center ${cls(pathname.startsWith(tab.href))}`}
+        >
+          {tab.label}
+        </Link>
+      ))}
     </nav>
   );
 }

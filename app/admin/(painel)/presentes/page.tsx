@@ -6,7 +6,7 @@ export default async function PresentesPage() {
   await requireAdmin();
   const [{ sections }, categories] = await Promise.all([getGiftsAdmin(), getCategories()]);
   return (
-    <main className="flex flex-col gap-4 px-5 py-6">
+    <main className="shell flex flex-col gap-4 px-5 py-6">
       <div className="flex items-center justify-between">
         <h1 className="font-display text-xl font-semibold text-ink">Presentes</h1>
         <Link href="/admin/presentes/novo" className="rounded-app bg-brand px-4 py-2 text-sm font-bold text-white">

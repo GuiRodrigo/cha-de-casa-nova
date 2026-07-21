@@ -6,7 +6,7 @@ export default async function NovoPresentePage() {
   await requireAdmin();
   const categories = await getCategories();
   return (
-    <main className="flex flex-col gap-4 px-5 py-6">
+    <main className="shell flex flex-col gap-4 px-5 py-6">
       <Link href="/admin/presentes" className="btn-back">← Voltar</Link>
       <h1 className="font-display text-xl font-semibold text-ink">Novo presente</h1>
       <GiftForm

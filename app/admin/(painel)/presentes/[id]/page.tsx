@@ -14,7 +14,7 @@ export default async function EditarPresentePage({ params }: { params: Promise<{
     .from("gift_selections").select("quantity").eq("gift_id", gift.id);
   const taken = (selections ?? []).reduce((sum, s) => sum + s.quantity, 0);
   return (
-    <main className="flex flex-col gap-4 px-5 py-6">
+    <main className="shell flex flex-col gap-4 px-5 py-6">
       <Link href="/admin/presentes" className="btn-back">← Voltar</Link>
       <h1 className="font-display text-xl font-semibold text-ink">{gift.name}</h1>
       <GiftForm

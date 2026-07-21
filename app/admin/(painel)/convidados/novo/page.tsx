@@ -6,7 +6,7 @@ export default async function NovoConvidadoPage() {
   await requireAdmin();
   const groups = await getGroups();
   return (
-    <main className="flex flex-col gap-4 px-5 py-6">
+    <main className="shell flex flex-col gap-4 px-5 py-6">
       <Link href="/admin/convidados" className="btn-back">← Voltar</Link>
       <h1 className="font-display text-xl font-semibold text-ink">Novo convidado</h1>
       <GuestForm

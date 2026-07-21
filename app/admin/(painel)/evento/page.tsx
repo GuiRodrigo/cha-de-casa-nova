@@ -8,7 +8,7 @@ export default async function EventoPage() {
   await requireAdmin();
   const settings = await getSettings();
   return (
-    <main className="flex flex-col gap-6 px-5 py-6">
+    <main className="shell flex flex-col gap-6 px-5 py-6">
       <h1 className="font-display text-xl font-semibold text-ink">Evento e site</h1>
       <EventSettingsForm
         defaults={{
