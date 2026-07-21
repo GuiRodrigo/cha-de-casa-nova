@@ -1,4 +1,50 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
 @AGENTS.md
+
+## Comandos
+
+```bash
+npm run dev          # dev server (porta 3000)
+npm run build        # build de produção (Turbopack) — inclui typecheck
+npm test             # vitest run — todas as suítes em lib/__tests__/
+npx vitest run lib/__tests__/format.test.ts   # uma suíte só
+npm run lint         # eslint
+npx tsc --noEmit     # typecheck isolado
+```
+
+Vitest: `vitest.config.ts` cria um alias que substitui `server-only` por um stub (`lib/__tests__/server-only-stub.ts`) — por isso módulos server-only com lógica pura são testáveis. Testes usam imports relativos (sem `@/`).
+
+## O que é o projeto
+
+Site de chá de casa nova (pt-BR, mobile-first) com dois lados no mesmo app Next.js 16 (App Router):
+
+- **Convidado** (`/` → `/convite` → `/presenca` → `/presentes` → `/confirmacao`): identifica-se com nome + telefone (o telefone é a senha), vê as infos do evento, confirma presença pelo seu convite (grupo) e escolhe presentes com limite de vagas invisível.
+- **Admin** (`/admin`, senha única bcrypt): rotas em `app/admin/(painel)/` com abas; CRUD de convites/convidados, presentes/categorias (upload de imagem), configurações do evento/textos/fotos/favicon, dashboard.
+
+Deploy: Vercel, push na `main` vai direto para produção. Banco: Supabase remoto (projeto `cha-de-casa-nova`, ref `zjzodfjjkbirloqejycf`).
+
+## Arquitetura — o que não é óbvio lendo um arquivo só
+
+**Modelo de segurança: RLS deny-all + acesso exclusivamente server-side.** Todas as tabelas têm RLS habilitado sem nenhuma policy; as chaves públicas não leem nada. TODO acesso a dados passa por `createAdminClient()` (`lib/supabase/admin.ts`, secret key, `import "server-only"`) em Server Components e Server Actions. Os clients de `lib/supabase/client.ts`/`server.ts` (publishable key) existem mas não são usados pelo fluxo atual. Nunca importe o admin client em código de cliente.
+
+**Sessões próprias, sem Supabase Auth.** `lib/session-core.ts` tem o esquema puro (HMAC-SHA256, token `payload.expiry.sig`, testável); `lib/session.ts` (cookie `guest_session`, payload = guest UUID, 30 dias) e `lib/admin-session.ts` (cookie `admin_session`, payload literal `"admin"`, 7 dias) o embrulham. Ambos usam o mesmo `SESSION_SECRET`. Páginas protegidas chamam `requireGuest()` (`lib/guest-data.ts`) ou `requireAdmin()` (`lib/admin-data.ts`) no topo — não há middleware.
+
+**Convites (não "grupos").** `guest_groups` é, conceitualmente, a tabela de convites: todo convidado tem `group_id` NOT NULL com `on delete cascade` (excluir convite → exclui convidados → cascade exclui seleções). Quem loga confirma presença por todos os do mesmo convite. O form do admin envia a lista de convidados como JSON (`payload`/`removedIds`) validado por `parseConvitePayload` (`lib/admin-validate.ts`); `saveConvite` verifica ids contra o banco ANTES de qualquer escrita (guarda de mínimo 1 convidado — não enfraquecer).
+
+**Limites de presente moram no banco.** `select_gift`/`unselect_gift` são RPCs Postgres com `select ... for update` — a disponibilidade é sempre calculada somando `gift_selections` (não há contador). Os NOMES das exceções são contrato com o app (`gift_sold_out`, `gift_inactive`, `gift_not_found`, `max_per_guest_exceeded`, `invalid_quantity` — mapeados em `setGift` de `app/actions.ts` para toasts). O convidado nunca recebe números de limite: `computeGiftAvailability` (`lib/guest-data.ts`) entrega só `maxSelectable` e esconde esgotados (exceto os que o próprio convidado tem). Execute das RPCs é revogado das chaves públicas.
+
+**Migrations são espelho do remoto.** Cada arquivo em `supabase/migrations/` foi aplicado via MCP (`apply_migration` com `name` = filename sem extensão) e deve permanecer idêntico ao SQL remoto. Após mudar o schema: regenerar `lib/supabase/types.ts` via MCP (`generate_typescript_types`) e commitar junto. Nunca edite tipos à mão. `settings` é singleton (`id = 1`, check no banco); textos livres do site vivem em `settings.site_texts` (JSON: `couple_names`, `welcome_text`, `message`, `login_hint`).
+
+**Actions em dois arquivos.** `app/actions.ts` = convidado (login por nome+telefone normalizado, `saveAttendance` — confirmar grava `confirmed_at`, recusar grava `declined_at` E apaga as seleções do convidado, `setGift`, `logout`). `app/admin/actions.ts` = admin (auth bcrypt, convites, presentes/categorias, upload para o bucket público `images` com URL antiga resolvida server-side, settings). Toda action admin começa com `requireAdmin()`.
+
+**Tema e responsividade.** Tokens em `app/globals.css` (`@theme`: `brand`, `brandsoft`, `softbg`, `ink`, `inkmuted`, `line`, `canvas`, `radius-app`; NÃO usar os tokens shadcn `primary/muted` que coexistem no arquivo) + classes `.btn-primary`, `.btn-ghost`, `.btn-back`, `.label-upper` e `.shell` (coluna 480px → `md:` 672px). Convenção: celular é o layout de referência e deve permanecer intocado — mudanças visuais de desktop só via `md:`; heros/fotos full-bleed ficam fora da `.shell`. Fontes via `next/font`: Space Grotesk (display), Manrope (corpo), Nunito Sans (labels).
+
+**Env** (`.env.local`, nunca commitado; espelhado na Vercel): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `SESSION_SECRET`. Upload usa `experimental.serverActions.bodySizeLimit: "6mb"` (`next.config.ts`).
+
+**Histórico de decisões**: specs em `docs/superpowers/specs/` e planos em `docs/superpowers/plans/` documentam cada fase (banco, telas do convidado, admin, desktop/convites/favicon) com as decisões e casos-limite aceitos — consulte antes de reabrir uma decisão de design.
 
 # Model Routing & Workflow Policy
 
