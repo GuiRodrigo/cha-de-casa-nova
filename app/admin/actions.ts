@@ -127,25 +127,31 @@ export async function saveConvite(_prev: SaveConviteState, formData: FormData): 
     String(formData.get("removedIds") ?? "[]")
   );
   if (!parsed.ok) return { error: parsed.error };
-  const remainingExisting = parsed.guests.filter((g) => g.id && !parsed.removedIds.includes(g.id!));
-  const newOnes = parsed.guests.filter((g) => !g.id);
-  if (remainingExisting.length + newOnes.length === 0) {
-    return { error: "O convite precisa de pelo menos um convidado." };
-  }
 
   const supabase = createAdminClient();
+  const willInsert = parsed.guests.filter((g) => !g.id).length;
+
   let conviteId = id;
+  let existingIds = new Set<string>();
   if (conviteId) {
+    const { data: existing } = await supabase.from("guests").select("id").eq("group_id", conviteId);
+    existingIds = new Set((existing ?? []).map((g) => g.id));
+    const willKeep = parsed.guests.filter(
+      (g) => g.id && existingIds.has(g.id) && !parsed.removedIds.includes(g.id)
+    ).length;
+    if (willKeep + willInsert === 0) {
+      return { error: "O convite precisa de pelo menos um convidado." };
+    }
     const { error } = await supabase.from("guest_groups").update({ name }).eq("id", conviteId);
     if (error) return { error: "Não deu certo salvar. Tente de novo." };
   } else {
+    if (willInsert === 0) {
+      return { error: "O convite precisa de pelo menos um convidado." };
+    }
     const { data, error } = await supabase.from("guest_groups").insert({ name }).select("id").single();
     if (error || !data) return { error: "Não deu certo salvar. Tente de novo." };
     conviteId = data.id;
   }
-
-  const { data: existing } = await supabase.from("guests").select("id").eq("group_id", conviteId);
-  const existingIds = new Set((existing ?? []).map((g) => g.id));
 
   for (const rid of parsed.removedIds) {
     if (!existingIds.has(rid)) continue;
