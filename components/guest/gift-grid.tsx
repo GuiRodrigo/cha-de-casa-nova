@@ -38,13 +38,19 @@ export function GiftGrid({ sections }: { sections: GiftSection[] }) {
     const prev = qty[gift.id] ?? 0;
     setQty((q) => ({ ...q, [gift.id]: next }));
     startTransition(async () => {
-      const res = await setGift(gift.id, next);
-      if (!res.ok) {
+      try {
+        const res = await setGift(gift.id, next);
+        if (!res.ok) {
+          setQty((q) => ({ ...q, [gift.id]: prev }));
+          showToast(TOAST_MESSAGES[res.error]);
+        }
+        router.refresh();
+      } catch {
         setQty((q) => ({ ...q, [gift.id]: prev }));
-        showToast(TOAST_MESSAGES[res.error]);
+        showToast(TOAST_MESSAGES.generic);
+      } finally {
+        setBusyId(null);
       }
-      router.refresh();
-      setBusyId(null);
     });
   };
 
