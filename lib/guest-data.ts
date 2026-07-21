@@ -94,7 +94,8 @@ export async function getGiftSections(guestId: string): Promise<GiftSection[]> {
     title: c.name,
     gifts: views.filter((v) => v.categoryId === c.id),
   }));
-  const rest = views.filter((v) => !v.categoryId);
+  const known = new Set(cats.map((c) => c.id));
+  const rest = views.filter((v) => !v.categoryId || !known.has(v.categoryId));
   if (rest.length) sections.push({ title: "Outros", gifts: rest });
   return sections.filter((s) => s.gifts.length > 0);
 }
