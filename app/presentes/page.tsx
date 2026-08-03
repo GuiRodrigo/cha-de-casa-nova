@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { GiftGrid } from "@/components/guest/gift-grid";
 import { PreviewBanner } from "@/components/guest/preview-banner";
-import { getGiftSections, requireGuest } from "@/lib/guest-data";
+import { getGiftSections, requireInvite } from "@/lib/guest-data";
 
 export default async function PresentesPage() {
-  const { guest } = await requireGuest();
-  const sections = await getGiftSections(guest.id);
+  const { invite } = await requireInvite();
+  const sections = await getGiftSections(invite.id);
 
   return (
     <main className="shell flex flex-1 flex-col px-5 pt-14">

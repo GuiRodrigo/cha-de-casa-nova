@@ -1,14 +1,13 @@
 import Link from "next/link";
 import { AttendanceList, type Member } from "@/components/guest/attendance-list";
 import { PreviewBanner } from "@/components/guest/preview-banner";
-import { requireGuest } from "@/lib/guest-data";
+import { requireInvite } from "@/lib/guest-data";
 
 export default async function PresencaPage() {
-  const { guest, group } = await requireGuest();
-  const members: Member[] = group.map((g) => ({
+  const { members } = await requireInvite();
+  const list: Member[] = members.map((g) => ({
     id: g.id,
     name: g.name,
-    isYou: g.id === guest.id,
     confirmed: Boolean(g.confirmed_at),
   }));
 
@@ -22,9 +21,9 @@ export default async function PresencaPage() {
         comparecer?
       </h1>
       <p className="mt-2.5 text-[13.5px] leading-relaxed text-inkmuted">
-        Seu convite é individual e inclui as pessoas abaixo. Marque quem vai poder ir.
+        Este convite inclui as pessoas abaixo. Marque quem vai poder ir.
       </p>
-      <AttendanceList members={members} />
+      <AttendanceList members={list} />
     </main>
   );
 }

@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { saveAttendance } from "@/app/actions";
 
-export type Member = { id: string; name: string; isYou: boolean; confirmed: boolean };
+export type Member = { id: string; name: string; confirmed: boolean };
 
 export function AttendanceList({ members }: { members: Member[] }) {
   const [selected, setSelected] = useState<string[]>(
@@ -34,13 +34,6 @@ export function AttendanceList({ members }: { members: Member[] }) {
             >
               <div className="flex-1">
                 <div className="text-[15.5px] font-bold text-ink">{m.name}</div>
-                <div
-                  className={`mt-1 font-label text-[10.5px] font-bold uppercase tracking-[0.12em] ${
-                    m.isYou ? "text-brand" : "text-inkmuted"
-                  }`}
-                >
-                  {m.isYou ? "Você" : "Convite relacionado"}
-                </div>
               </div>
               <button
                 type="button"

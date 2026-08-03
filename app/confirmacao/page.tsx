@@ -2,14 +2,14 @@ import { redirect } from "next/navigation";
 import { logout } from "@/app/actions";
 import { PreviewBanner } from "@/components/guest/preview-banner";
 import { formatDayMonth } from "@/lib/format";
-import { getSettings, requireGuest } from "@/lib/guest-data";
+import { getSettings, requireInvite } from "@/lib/guest-data";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export default async function ConfirmacaoPage() {
-  const { guest, group, isPreview } = await requireGuest();
+  const { invite, members, isPreview } = await requireInvite();
   const displayGroup = isPreview
-    ? group.map((g) => ({ ...g, confirmed_at: g.confirmed_at ?? new Date().toISOString() }))
-    : group;
+    ? members.map((g) => ({ ...g, confirmed_at: g.confirmed_at ?? new Date().toISOString() }))
+    : members;
   const anyAnswer = displayGroup.some((g) => g.confirmed_at || g.declined_at);
   if (!anyAnswer) redirect("/presenca");
 
@@ -21,7 +21,7 @@ export default async function ConfirmacaoPage() {
   const { data: selections } = await createAdminClient()
     .from("gift_selections")
     .select("quantity, gifts(name)")
-    .eq("guest_id", guest.id);
+    .eq("group_id", invite.id);
   const chosen = (selections ?? []).filter((s) => s.gifts);
 
   return (
