@@ -334,6 +334,7 @@ export async function startGuestPreview(): Promise<void> {
 }
 
 export async function stopGuestPreview(): Promise<void> {
+  await requireAdmin();
   await disablePreview();
   redirect("/admin/resumo");
 }

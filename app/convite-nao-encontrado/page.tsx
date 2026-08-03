@@ -1,5 +1,9 @@
+import { PreviewBanner } from "@/components/guest/preview-banner";
+
 export default function ConviteNaoEncontradoPage() {
   return (
+    <>
+    <PreviewBanner />
     <main className="shell flex flex-1 flex-col items-center justify-center px-7 py-10 text-center">
       <h1 className="font-display text-[28px] font-semibold leading-[1.15] text-ink">
         Convite não encontrado
@@ -9,5 +13,6 @@ export default function ConviteNaoEncontradoPage() {
         por inteiro ou peça o link de novo para quem te convidou.
       </p>
     </main>
+    </>
   );
 }
