@@ -38,7 +38,7 @@ export function ConviteForm({ convite }: { convite: ConviteFormData }) {
   const removeRow = (row: Row) => {
     if (rows.length <= 1) return;
     if (row.id) {
-      if (!window.confirm(`Remover ${row.name || "este convidado"} do convite? As escolhas de presente dele serão apagadas ao salvar.`)) return;
+      if (!window.confirm(`Remover ${row.name || "este convidado"} do convite? As escolhas de presente são do convite e continuam valendo.`)) return;
       setRemoved((r) => [...r, row.id!]);
     }
     setRows((rs) => rs.filter((r) => r.key !== row.key));

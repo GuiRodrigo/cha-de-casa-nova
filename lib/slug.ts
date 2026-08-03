@@ -1,7 +1,13 @@
 const SLUG_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 export const SLUG_LENGTH = 8;
 
-export function generateSlug(random: () => number = Math.random): string {
+function cryptoRandom(): number {
+  const buf = new Uint32Array(1);
+  crypto.getRandomValues(buf);
+  return buf[0] / 2 ** 32;
+}
+
+export function generateSlug(random: () => number = cryptoRandom): string {
   let out = "";
   for (let i = 0; i < SLUG_LENGTH; i++) {
     out += SLUG_ALPHABET[Math.floor(random() * SLUG_ALPHABET.length)];

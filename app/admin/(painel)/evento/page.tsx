@@ -22,7 +22,7 @@ export default async function EventoPage() {
           message: siteText(settings, "message") ?? "",
         }}
       />
-      <SitePhotoForm field="hero_image_url" label="Foto do login" currentUrl={settings?.hero_image_url ?? null} />
+      <SitePhotoForm field="hero_image_url" label="Foto da capa" currentUrl={settings?.hero_image_url ?? null} />
       <SitePhotoForm field="home_image_url" label="Foto da home" currentUrl={settings?.home_image_url ?? null} />
       <SitePhotoForm field="favicon_url" label="Favicon" currentUrl={settings?.favicon_url ?? null} />
       <PasswordForm />
