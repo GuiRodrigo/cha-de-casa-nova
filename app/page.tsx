@@ -1,17 +1,20 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PreviewBanner } from "@/components/guest/preview-banner";
 import { formatDateUpper } from "@/lib/format";
 import { getSettings, siteText } from "@/lib/guest-data";
+import { isPreviewActive } from "@/lib/preview";
 import { getSessionInviteId } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export default async function LoginPage() {
+export default async function EntradaPage() {
   const inviteId = await getSessionInviteId();
   if (inviteId) {
     const { data } = await createAdminClient()
       .from("guest_groups").select("id").eq("id", inviteId).maybeSingle();
     if (data) redirect("/convite");
   }
+  const isPreview = await isPreviewActive();
   const settings = await getSettings();
   const couple = siteText(settings, "couple_names");
   const [nameA, nameB] = (couple ?? "").split("&").map((s) => s.trim());
@@ -66,6 +69,13 @@ export default async function LoginPage() {
         <p className="mt-3 text-sm leading-relaxed text-inkmuted">
           Não achou o link? É só pedir de novo para quem te convidou.
         </p>
+        {isPreview && (
+          <div className="mt-auto pt-6">
+            <Link href="/convite" className="btn-primary">
+              Continuar como convidado →
+            </Link>
+          </div>
+        )}
       </div>
     </main>
   );
