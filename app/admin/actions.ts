@@ -8,6 +8,7 @@ import { destroySession } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseConvitePayload, parsePriceToCents, validateGiftLimits, validateImageMeta } from "@/lib/admin-validate";
 import { requireAdmin } from "@/lib/admin-data";
+import { generateSlug } from "@/lib/slug";
 import type { Database } from "@/lib/supabase/types";
 
 export type AdminLoginState = { error: string | null };
@@ -83,9 +84,16 @@ export async function saveConvite(_prev: SaveConviteState, formData: FormData): 
     if (willInsert === 0) {
       return { error: "O convite precisa de pelo menos um convidado." };
     }
-    const { data, error } = await supabase.from("guest_groups").insert({ name }).select("id").single();
-    if (error || !data) return { error: "Não deu certo salvar. Tente de novo." };
-    conviteId = data.id;
+    let created: { id: string } | null = null;
+    for (let attempt = 0; attempt < 5 && !created; attempt++) {
+      const { data, error } = await supabase
+        .from("guest_groups").insert({ name, slug: generateSlug() }).select("id").single();
+      if (error && error.code === "23505") continue;
+      if (error || !data) return { error: "Não deu certo salvar. Tente de novo." };
+      created = data;
+    }
+    if (!created) return { error: "Não deu certo salvar. Tente de novo." };
+    conviteId = created.id;
   }
 
   for (const rid of parsed.removedIds) {
@@ -98,7 +106,7 @@ export async function saveConvite(_prev: SaveConviteState, formData: FormData): 
     if (g.id) {
       if (!existingIds.has(g.id)) continue;
       const patch: Database["public"]["Tables"]["guests"]["Update"] = {
-        name: g.name, phone: g.phone, group_id: conviteId,
+        name: g.name, group_id: conviteId,
       };
       if (g.resetAnswer) {
         patch.confirmed_at = null;
@@ -107,7 +115,7 @@ export async function saveConvite(_prev: SaveConviteState, formData: FormData): 
       const { error } = await supabase.from("guests").update(patch).eq("id", g.id);
       if (error) throw new Error("Falha ao salvar convite");
     } else {
-      const { error } = await supabase.from("guests").insert({ name: g.name, phone: g.phone, group_id: conviteId });
+      const { error } = await supabase.from("guests").insert({ name: g.name, group_id: conviteId });
       if (error) throw new Error("Falha ao salvar convite");
     }
   }
@@ -129,8 +137,8 @@ export async function saveGift(_prev: SaveGiftState, formData: FormData): Promis
   const name = String(formData.get("name") ?? "").trim();
   if (!name) return { error: "Dê um nome ao presente." };
   const totalLimit = Number(formData.get("totalLimit"));
-  const maxPerGuest = Number(formData.get("maxPerGuest"));
-  const invalid = validateGiftLimits(totalLimit, maxPerGuest);
+  const maxPerGroup = Number(formData.get("maxPerGroup"));
+  const invalid = validateGiftLimits(totalLimit, maxPerGroup);
   if (invalid) return { error: invalid };
   const price = parsePriceToCents(String(formData.get("price") ?? ""));
   if (price === "invalid") return { error: "Preço inválido. Use algo como 250 ou 99,90." };
@@ -144,7 +152,7 @@ export async function saveGift(_prev: SaveGiftState, formData: FormData): Promis
   const row: Database["public"]["Tables"]["gifts"]["Insert"] = {
     name, description, store_url: storeUrl, image_url: imageUrl,
     category_id: categoryId, price_cents: price,
-    total_limit: totalLimit, max_per_guest: maxPerGuest, is_active: isActive,
+    total_limit: totalLimit, max_per_group: maxPerGroup, is_active: isActive,
   };
   const supabase = createAdminClient();
   const { error } = id
@@ -253,7 +261,6 @@ export async function saveSiteTexts(_prev: SettingsState, formData: FormData): P
     couple_names: val("coupleNames"),
     welcome_text: val("welcomeText"),
     message: val("message"),
-    login_hint: val("loginHint"),
   };
   const { error } = await supabase.from("settings").update({ site_texts: merged }).eq("id", 1);
   if (error) return { error: "Não deu certo salvar. Tente de novo.", ok: false };

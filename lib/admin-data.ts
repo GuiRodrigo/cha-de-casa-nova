@@ -15,7 +15,7 @@ export async function requireAdmin(): Promise<void> {
 
 export type ActivityEvent = { at: string; text: string };
 
-type SelectionActivity = { guestName: string; giftName: string; quantity: number; updatedAt: string };
+type SelectionActivity = { groupName: string; giftName: string; quantity: number; updatedAt: string };
 
 export function buildActivity(guests: GuestRow[], selections: SelectionActivity[]): ActivityEvent[] {
   const events: ActivityEvent[] = [];
@@ -26,7 +26,7 @@ export function buildActivity(guests: GuestRow[], selections: SelectionActivity[
   for (const s of selections) {
     events.push({
       at: s.updatedAt,
-      text: `${s.guestName} escolheu ${s.giftName}${s.quantity > 1 ? ` ×${s.quantity}` : ""}`,
+      text: `${s.groupName} escolheu ${s.giftName}${s.quantity > 1 ? ` ×${s.quantity}` : ""}`,
     });
   }
   return events.sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 20);
@@ -53,7 +53,7 @@ export async function getDashboard(): Promise<DashboardData> {
   const [guestsRes, giftsRes, selectionsRes] = await Promise.all([
     supabase.from("guests").select("*").order("name"),
     supabase.from("gifts").select("*").order("sort_order").order("name"),
-    supabase.from("gift_selections").select("gift_id, quantity, updated_at, guests(name), gifts(name)"),
+    supabase.from("gift_selections").select("gift_id, quantity, updated_at, guest_groups(name), gifts(name)"),
   ]);
   const guests = guestsRes.data ?? [];
   const gifts = giftsRes.data ?? [];
@@ -72,17 +72,17 @@ export async function getDashboard(): Promise<DashboardData> {
       taken: sel.reduce((sum, s) => sum + s.quantity, 0),
       isActive: g.is_active,
       choosers: sel
-        .filter((s) => s.guests)
-        .map((s) => ({ name: s.guests!.name, quantity: s.quantity })),
+        .filter((s) => s.guest_groups)
+        .map((s) => ({ name: s.guest_groups!.name, quantity: s.quantity })),
     };
   });
 
   const activity = buildActivity(
     guests,
     selections
-      .filter((s) => s.guests && s.gifts)
+      .filter((s) => s.guest_groups && s.gifts)
       .map((s) => ({
-        guestName: s.guests!.name,
+        groupName: s.guest_groups!.name,
         giftName: s.gifts!.name,
         quantity: s.quantity,
         updatedAt: s.updated_at,
@@ -97,7 +97,7 @@ export async function getDashboard(): Promise<DashboardData> {
   };
 }
 
-export type Convite = { id: string; name: string; guests: GuestRow[] };
+export type Convite = { id: string; name: string; slug: string; guests: GuestRow[] };
 
 export async function getConvites(): Promise<Convite[]> {
   const supabase = createAdminClient();
@@ -109,6 +109,7 @@ export async function getConvites(): Promise<Convite[]> {
   return (groupsRes.data ?? []).map((gr) => ({
     id: gr.id,
     name: gr.name,
+    slug: gr.slug,
     guests: guests.filter((g) => g.group_id === gr.id),
   }));
 }
@@ -118,12 +119,7 @@ export async function getConvite(id: string): Promise<Convite | null> {
   const { data: group } = await supabase.from("guest_groups").select("*").eq("id", id).maybeSingle();
   if (!group) return null;
   const { data: guests } = await supabase.from("guests").select("*").eq("group_id", id).order("created_at");
-  return { id: group.id, name: group.name, guests: guests ?? [] };
-}
-
-export async function getAllGuestPhones(): Promise<{ id: string; name: string; phone: string }[]> {
-  const { data } = await createAdminClient().from("guests").select("id, name, phone");
-  return data ?? [];
+  return { id: group.id, name: group.name, slug: group.slug, guests: guests ?? [] };
 }
 
 export type AdminGiftRow = GiftRowDb & { taken: number };
