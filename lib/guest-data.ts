@@ -2,16 +2,16 @@ import "server-only";
 import { redirect } from "next/navigation";
 import type { Database } from "./supabase/types";
 import { createAdminClient } from "./supabase/admin";
-import { getSessionGuestId } from "./session";
+import { getSessionInviteId } from "./session";
 import { isPreviewActive } from "./preview";
-import { makePreviewGuest } from "./preview-core";
+import { makePreviewInvite } from "./preview-core";
 
 export type GuestRow = Database["public"]["Tables"]["guests"]["Row"];
 export type SettingsRow = Database["public"]["Tables"]["settings"]["Row"];
 type GiftRow = Database["public"]["Tables"]["gifts"]["Row"];
 type SelectionSlice = Pick<
   Database["public"]["Tables"]["gift_selections"]["Row"],
-  "gift_id" | "guest_id" | "quantity"
+  "gift_id" | "group_id" | "quantity"
 >;
 
 export type GiftView = {
@@ -31,14 +31,14 @@ export type GiftSection = { title: string | null; gifts: GiftView[] };
 export function computeGiftAvailability(
   gifts: GiftRow[],
   selections: SelectionSlice[],
-  guestId: string
+  groupId: string
 ): GiftView[] {
   const views: GiftView[] = [];
   for (const g of gifts) {
     if (!g.is_active) continue;
     const sel = selections.filter((s) => s.gift_id === g.id);
     const taken = sel.reduce((sum, s) => sum + s.quantity, 0);
-    const mine = sel.find((s) => s.guest_id === guestId)?.quantity ?? 0;
+    const mine = sel.find((s) => s.group_id === groupId)?.quantity ?? 0;
     const remaining = g.total_limit - taken;
     if (remaining <= 0 && mine === 0) continue;
     views.push({
@@ -50,34 +50,32 @@ export function computeGiftAvailability(
       storeUrl: g.store_url,
       categoryId: g.category_id,
       myQuantity: mine,
-      maxSelectable: Math.min(g.max_per_guest, mine + Math.max(remaining, 0)),
+      maxSelectable: Math.min(g.max_per_group, mine + Math.max(remaining, 0)),
     });
   }
   return views;
 }
 
-export async function requireGuest(): Promise<{
-  guest: GuestRow;
-  group: GuestRow[];
+export async function requireInvite(): Promise<{
+  invite: { id: string; name: string };
+  members: GuestRow[];
   isPreview: boolean;
 }> {
-  const guestId = await getSessionGuestId();
-  if (!guestId) {
+  const inviteId = await getSessionInviteId();
+  if (!inviteId) {
     if (await isPreviewActive()) {
-      const guest = makePreviewGuest();
-      return { guest, group: [guest], isPreview: true };
+      const preview = makePreviewInvite();
+      return { ...preview, isPreview: true };
     }
     redirect("/");
   }
   const supabase = createAdminClient();
-  const { data: guest } = await supabase.from("guests").select("*").eq("id", guestId).maybeSingle();
-  if (!guest) redirect("/");
+  const { data: group } = await supabase
+    .from("guest_groups").select("id, name").eq("id", inviteId).maybeSingle();
+  if (!group) redirect("/");
   const { data: members } = await supabase
-    .from("guests").select("*").eq("group_id", guest.group_id).order("created_at");
-  const group: GuestRow[] = members
-    ? [guest, ...members.filter((m) => m.id !== guest.id)]
-    : [guest];
-  return { guest, group, isPreview: false };
+    .from("guests").select("*").eq("group_id", group.id).order("created_at");
+  return { invite: { id: group.id, name: group.name }, members: members ?? [], isPreview: false };
 }
 
 export async function getSettings(): Promise<SettingsRow | null> {
@@ -91,14 +89,14 @@ export function siteText(settings: SettingsRow | null, key: string): string | nu
   return typeof v === "string" && v.trim() ? v : null;
 }
 
-export async function getGiftSections(guestId: string): Promise<GiftSection[]> {
+export async function getGiftSections(groupId: string): Promise<GiftSection[]> {
   const supabase = createAdminClient();
   const [gifts, selections, categories] = await Promise.all([
     supabase.from("gifts").select("*").eq("is_active", true).order("sort_order").order("name"),
-    supabase.from("gift_selections").select("gift_id, guest_id, quantity"),
+    supabase.from("gift_selections").select("gift_id, group_id, quantity"),
     supabase.from("gift_categories").select("*").order("sort_order").order("name"),
   ]);
-  const views = computeGiftAvailability(gifts.data ?? [], selections.data ?? [], guestId);
+  const views = computeGiftAvailability(gifts.data ?? [], selections.data ?? [], groupId);
   const cats = categories.data ?? [];
   if (cats.length === 0) return views.length ? [{ title: null, gifts: views }] : [];
   const sections: GiftSection[] = cats.map((c) => ({
