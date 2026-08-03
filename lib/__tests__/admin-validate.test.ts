@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
-  parsePriceToCents, validateGiftLimits, validateGuestInput, validateImageMeta,
+  parsePriceToCents, validateGiftLimits, validateGuestName, validateImageMeta,
 } from "../admin-validate";
 import { parseConvitePayload } from "../admin-validate";
 
-describe("validateGuestInput", () => {
-  it("aceita nome e telefone válidos", () => {
-    expect(validateGuestInput("Ana Silva", "11987654321")).toBeNull();
+describe("validateGuestName", () => {
+  it("aceita nome válido", () => {
+    expect(validateGuestName("Ana Silva")).toBeNull();
+    expect(validateGuestName("Jô")).toBeNull();
   });
-  it("rejeita nome curto e telefone curto", () => {
-    expect(validateGuestInput("A", "11987654321")).toBe("Informe o nome completo.");
-    expect(validateGuestInput("Ana Silva", "119876")).toBe("Telefone precisa ter DDD + número (10 ou 11 dígitos).");
-    expect(validateGuestInput("Ana", "119876543210000")).toBe("Telefone precisa ter DDD + número (10 ou 11 dígitos).");
+  it("rejeita nome curto", () => {
+    expect(validateGuestName("A")).toBe("Informe o nome completo.");
+    expect(validateGuestName("  ")).toBe("Informe o nome completo.");
   });
 });
 
@@ -57,15 +57,15 @@ describe("validateImageMeta", () => {
 });
 
 describe("parseConvitePayload", () => {
-  const g = (over: Record<string, unknown> = {}) => ({ id: null, name: "Ana Silva", phone: "(11) 98765-4321", resetAnswer: false, ...over });
+  const g = (over: Record<string, unknown> = {}) => ({ id: null, name: "Ana Silva", resetAnswer: false, ...over });
 
-  it("payload válido normaliza telefone e preserva flags", () => {
+  it("payload válido preserva flags", () => {
     const r = parseConvitePayload(JSON.stringify([g(), g({ id: "abc", name: "Bia Reis", resetAnswer: true })]), "[]");
     expect(r).toEqual({
       ok: true,
       guests: [
-        { id: null, name: "Ana Silva", phone: "11987654321", resetAnswer: false },
-        { id: "abc", name: "Bia Reis", phone: "11987654321", resetAnswer: true },
+        { id: null, name: "Ana Silva", resetAnswer: false },
+        { id: "abc", name: "Bia Reis", resetAnswer: true },
       ],
       removedIds: [],
     });
@@ -79,10 +79,10 @@ describe("parseConvitePayload", () => {
     const r = parseConvitePayload("[]", "[]");
     expect(r).toEqual({ ok: false, error: "O convite precisa de pelo menos um convidado." });
   });
-  it("convidado inválido no meio rejeita tudo com a mensagem da validação", () => {
-    const r = parseConvitePayload(JSON.stringify([g(), g({ phone: "123" })]), "[]");
+  it("convidado inválido no meio rejeita tudo", () => {
+    const r = parseConvitePayload(JSON.stringify([g(), g({ name: "X" })]), "[]");
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.error).toBe("Telefone precisa ter DDD + número (10 ou 11 dígitos).");
+    if (!r.ok) expect(r.error).toBe("Informe o nome completo.");
   });
   it("removedIds filtra não-strings", () => {
     const r = parseConvitePayload(JSON.stringify([g()]), JSON.stringify(["x", 1, "", "y"]));

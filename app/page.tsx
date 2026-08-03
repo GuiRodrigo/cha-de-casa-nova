@@ -1,16 +1,15 @@
 import { redirect } from "next/navigation";
-import { LoginForm } from "@/components/guest/login-form";
 import { PreviewBanner } from "@/components/guest/preview-banner";
 import { formatDateUpper } from "@/lib/format";
 import { getSettings, siteText } from "@/lib/guest-data";
-import { getSessionGuestId } from "@/lib/session";
+import { getSessionInviteId } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export default async function LoginPage() {
-  const guestId = await getSessionGuestId();
-  if (guestId) {
+  const inviteId = await getSessionInviteId();
+  if (inviteId) {
     const { data } = await createAdminClient()
-      .from("guests").select("id").eq("id", guestId).maybeSingle();
+      .from("guest_groups").select("id").eq("id", inviteId).maybeSingle();
     if (data) redirect("/convite");
   }
   const settings = await getSettings();
@@ -61,11 +60,12 @@ export default async function LoginPage() {
       <div className="shell flex flex-1 flex-col px-6 pb-8 pt-7">
         <h2 className="font-display text-2xl font-semibold text-ink">Que bom te ver por aqui!</h2>
         <p className="mt-1.5 text-sm leading-relaxed text-inkmuted">
-          {siteText(settings, "login_hint") ?? "Identifique-se para confirmar sua presença e escolher um presente."}
+          Para confirmar sua presença e escolher um presente, abra o site pelo link
+          do seu convite — aquele que você recebeu no WhatsApp.
         </p>
-        <div className="mt-6 flex flex-1 flex-col">
-          <LoginForm />
-        </div>
+        <p className="mt-3 text-sm leading-relaxed text-inkmuted">
+          Não achou o link? É só pedir de novo para quem te convidou.
+        </p>
       </div>
     </main>
   );

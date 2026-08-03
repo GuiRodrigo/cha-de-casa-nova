@@ -1,16 +1,11 @@
-import { normalizePhone } from "./format";
-
-export function validateGuestInput(name: string, phoneDigits: string): string | null {
+export function validateGuestName(name: string): string | null {
   if (name.trim().length < 2) return "Informe o nome completo.";
-  if (phoneDigits.length < 10 || phoneDigits.length > 11) {
-    return "Telefone precisa ter DDD + número (10 ou 11 dígitos).";
-  }
   return null;
 }
 
-export function validateGiftLimits(totalLimit: number, maxPerGuest: number): string | null {
+export function validateGiftLimits(totalLimit: number, maxPerGroup: number): string | null {
   const ok = (n: number) => Number.isInteger(n) && n >= 1;
-  if (!ok(totalLimit) || !ok(maxPerGuest)) {
+  if (!ok(totalLimit) || !ok(maxPerGroup)) {
     return "Limites precisam ser números inteiros maiores que zero.";
   }
   return null;
@@ -34,7 +29,7 @@ export function validateImageMeta(type: string, size: number): string | null {
   return null;
 }
 
-export type ConviteGuestInput = { id: string | null; name: string; phone: string; resetAnswer: boolean };
+export type ConviteGuestInput = { id: string | null; name: string; resetAnswer: boolean };
 
 const GENERIC = "Não deu certo salvar. Tente de novo.";
 
@@ -57,13 +52,11 @@ export function parseConvitePayload(
     if (typeof item !== "object" || item === null) return { ok: false, error: GENERIC };
     const o = item as Record<string, unknown>;
     const name = typeof o.name === "string" ? o.name.trim() : "";
-    const phone = typeof o.phone === "string" ? normalizePhone(o.phone) : "";
-    const invalid = validateGuestInput(name, phone);
+    const invalid = validateGuestName(name);
     if (invalid) return { ok: false, error: invalid };
     guests.push({
       id: typeof o.id === "string" && o.id ? o.id : null,
       name,
-      phone,
       resetAnswer: o.resetAnswer === true,
     });
   }

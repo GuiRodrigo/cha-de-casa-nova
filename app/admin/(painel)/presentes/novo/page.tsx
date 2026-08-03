@@ -12,7 +12,7 @@ export default async function NovoPresentePage() {
       <GiftForm
         gift={{
           id: null, name: "", description: "", priceReais: "", storeUrl: "",
-          categoryId: null, totalLimit: 1, maxPerGuest: 1, isActive: true, imageUrl: null, taken: 0,
+          categoryId: null, totalLimit: 1, maxPerGroup: 1, isActive: true, imageUrl: null, taken: 0,
         }}
         categories={categories.map((c) => ({ id: c.id, name: c.name }))}
       />

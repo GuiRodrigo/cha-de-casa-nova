@@ -1,10 +1,10 @@
 import { stopGuestPreview } from "@/app/admin/actions";
 import { isPreviewActive } from "@/lib/preview";
-import { getSessionGuestId } from "@/lib/session";
+import { getSessionInviteId } from "@/lib/session";
 
 export async function PreviewBanner() {
-  // mesma condição do requireGuest: sessão de convidado real tem prioridade e desliga o preview
-  if ((await getSessionGuestId()) || !(await isPreviewActive())) return null;
+  // mesma condição do requireInvite: sessão de convite real tem prioridade e desliga o preview
+  if ((await getSessionInviteId()) || !(await isPreviewActive())) return null;
   return (
     <div className="sticky top-0 z-30 flex items-center justify-center gap-3 bg-ink px-4 py-2">
       <span className="font-label text-[11px] font-bold uppercase tracking-[0.14em] text-white/90">

@@ -39,7 +39,7 @@ export type Database = {
         Row: {
           created_at: string
           gift_id: string
-          guest_id: string
+          group_id: string
           id: string
           quantity: number
           updated_at: string
@@ -47,7 +47,7 @@ export type Database = {
         Insert: {
           created_at?: string
           gift_id: string
-          guest_id: string
+          group_id: string
           id?: string
           quantity?: number
           updated_at?: string
@@ -55,7 +55,7 @@ export type Database = {
         Update: {
           created_at?: string
           gift_id?: string
-          guest_id?: string
+          group_id?: string
           id?: string
           quantity?: number
           updated_at?: string
@@ -69,10 +69,10 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "gift_selections_guest_id_fkey"
-            columns: ["guest_id"]
+            foreignKeyName: "gift_selections_group_id_fkey"
+            columns: ["group_id"]
             isOneToOne: false
-            referencedRelation: "guests"
+            referencedRelation: "guest_groups"
             referencedColumns: ["id"]
           },
         ]
@@ -85,7 +85,7 @@ export type Database = {
           id: string
           image_url: string | null
           is_active: boolean
-          max_per_guest: number
+          max_per_group: number
           name: string
           price_cents: number | null
           sort_order: number
@@ -100,7 +100,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean
-          max_per_guest?: number
+          max_per_group?: number
           name: string
           price_cents?: number | null
           sort_order?: number
@@ -115,7 +115,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean
-          max_per_guest?: number
+          max_per_group?: number
           name?: string
           price_cents?: number | null
           sort_order?: number
@@ -138,16 +138,19 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          slug: string
         }
         Insert: {
           created_at?: string
           id?: string
           name: string
+          slug: string
         }
         Update: {
           created_at?: string
           id?: string
           name?: string
+          slug?: string
         }
         Relationships: []
       }
@@ -159,7 +162,6 @@ export type Database = {
           group_id: string
           id: string
           name: string
-          phone: string
           updated_at: string
         }
         Insert: {
@@ -169,7 +171,6 @@ export type Database = {
           group_id: string
           id?: string
           name: string
-          phone: string
           updated_at?: string
         }
         Update: {
@@ -179,7 +180,6 @@ export type Database = {
           group_id?: string
           id?: string
           name?: string
-          phone?: string
           updated_at?: string
         }
         Relationships: [
@@ -243,11 +243,11 @@ export type Database = {
     }
     Functions: {
       select_gift: {
-        Args: { p_gift_id: string; p_guest_id: string; p_quantity: number }
+        Args: { p_gift_id: string; p_group_id: string; p_quantity: number }
         Returns: undefined
       }
       unselect_gift: {
-        Args: { p_gift_id: string; p_guest_id: string }
+        Args: { p_gift_id: string; p_group_id: string }
         Returns: undefined
       }
     }

@@ -1,7 +1,3 @@
-export function normalizePhone(input: string): string {
-  return input.replace(/\D/g, "");
-}
-
 export function normalizeName(input: string): string {
   return input
     .trim()
@@ -9,13 +5,6 @@ export function normalizeName(input: string): string {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/\s+/g, " ");
-}
-
-export function formatPhoneMask(input: string): string {
-  const d = normalizePhone(input).slice(0, 11);
-  if (d.length <= 2) return d;
-  if (d.length <= 7) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
-  return `(${d.slice(0, 2)}) ${d.slice(2, d.length - 4)}-${d.slice(-4)}`;
 }
 
 function midday(dateStr: string): Date {

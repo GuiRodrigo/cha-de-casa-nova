@@ -2,23 +2,22 @@ import Link from "next/link";
 import { FixedCta } from "@/components/guest/fixed-cta";
 import { PreviewBanner } from "@/components/guest/preview-banner";
 import { InfoCard } from "@/components/guest/info-card";
-import { getSettings, requireGuest, siteText } from "@/lib/guest-data";
+import { getSettings, requireInvite, siteText } from "@/lib/guest-data";
 
 export default async function ConvitePage() {
-  const { guest } = await requireGuest();
+  const { invite, members } = await requireInvite();
   const settings = await getSettings();
   const couple = siteText(settings, "couple_names");
   const welcome = siteText(settings, "welcome_text");
   const message = siteText(settings, "message");
-  const answered = Boolean(guest.confirmed_at || guest.declined_at);
-  const firstName = guest.name.trim().split(" ")[0];
+  const answered = members.some((g) => g.confirmed_at || g.declined_at);
 
   return (
     <main className="flex flex-1 flex-col pb-2">
       <PreviewBanner />
       <div className="shell px-6 pt-14">
         <div className="text-[13px] text-inkmuted">Olá,</div>
-        <h1 className="font-display text-[28px] font-semibold leading-[1.1] text-ink">{firstName}</h1>
+        <h1 className="font-display text-[28px] font-semibold leading-[1.1] text-ink">{invite.name}</h1>
       </div>
       {settings?.home_image_url && (
         <div className="shell px-5 pt-4 md:max-w-none md:px-0 md:pt-2">

@@ -8,10 +8,10 @@ export default async function ConvidadosPage() {
   const entries: ConviteEntry[] = convites.map((c) => ({
     id: c.id,
     name: c.name,
+    slug: c.slug,
     guests: c.guests.map((g) => ({
       id: g.id,
       name: g.name,
-      phone: g.phone,
       state: g.confirmed_at ? "confirmed" : g.declined_at ? "declined" : "pending",
     })),
   }));
