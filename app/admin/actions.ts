@@ -68,6 +68,7 @@ export async function saveConvite(_prev: SaveConviteState, formData: FormData): 
   const willInsert = parsed.guests.filter((g) => !g.id).length;
 
   let conviteId = id;
+  let createdGroupId: string | null = null;
   let existingIds = new Set<string>();
   if (conviteId) {
     const { data: existing } = await supabase.from("guests").select("id").eq("group_id", conviteId);
@@ -94,12 +95,26 @@ export async function saveConvite(_prev: SaveConviteState, formData: FormData): 
     }
     if (!created) return { error: "Não deu certo salvar. Tente de novo." };
     conviteId = created.id;
+    createdGroupId = created.id;
   }
+
+  // Convite criado nesta chamada não pode sobreviver a uma falha nos convidados:
+  // ficaria vazio e com slug válido, ou seja, um link público que abre um convite sem ninguém.
+  const failSave = async (): Promise<never> => {
+    if (createdGroupId) {
+      try {
+        await supabase.from("guest_groups").delete().eq("id", createdGroupId);
+      } catch {
+        // rollback best-effort nunca substitui o erro original
+      }
+    }
+    throw new Error("Falha ao salvar convite");
+  };
 
   for (const rid of parsed.removedIds) {
     if (!existingIds.has(rid)) continue;
     const { error } = await supabase.from("guests").delete().eq("id", rid);
-    if (error) throw new Error("Falha ao salvar convite");
+    if (error) await failSave();
   }
   for (const g of parsed.guests) {
     if (g.id && parsed.removedIds.includes(g.id)) continue;
@@ -113,10 +128,10 @@ export async function saveConvite(_prev: SaveConviteState, formData: FormData): 
         patch.declined_at = null;
       }
       const { error } = await supabase.from("guests").update(patch).eq("id", g.id);
-      if (error) throw new Error("Falha ao salvar convite");
+      if (error) await failSave();
     } else {
       const { error } = await supabase.from("guests").insert({ name: g.name, group_id: conviteId });
-      if (error) throw new Error("Falha ao salvar convite");
+      if (error) await failSave();
     }
   }
   redirect("/admin/convidados");
