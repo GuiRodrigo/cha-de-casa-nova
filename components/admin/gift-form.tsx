@@ -15,7 +15,7 @@ export type GiftFormData = {
   storeUrl: string;
   categoryId: string | null;
   totalLimit: number;
-  maxPerGuest: number;
+  maxPerGroup: number;
   isActive: boolean;
   imageUrl: string | null;
   taken: number;
@@ -100,8 +100,8 @@ export function GiftForm({ gift, categories }: { gift: GiftFormData; categories:
             />
           </div>
           <div>
-            <label htmlFor="maxPerGuest" className="label-upper">Máx. por convidado</label>
-            <input id="maxPerGuest" name="maxPerGuest" type="number" min={1} defaultValue={gift.maxPerGuest} className={inputCls} />
+            <label htmlFor="maxPerGroup" className="label-upper">Máx. por convite</label>
+            <input id="maxPerGroup" name="maxPerGroup" type="number" min={1} defaultValue={gift.maxPerGroup} className={inputCls} />
           </div>
         </div>
         {gift.taken > 0 && totalLimit < gift.taken && (

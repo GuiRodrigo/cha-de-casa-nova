@@ -20,7 +20,6 @@ export default async function EventoPage() {
           coupleNames: siteText(settings, "couple_names") ?? "",
           welcomeText: siteText(settings, "welcome_text") ?? "",
           message: siteText(settings, "message") ?? "",
-          loginHint: siteText(settings, "login_hint") ?? "",
         }}
       />
       <SitePhotoForm field="hero_image_url" label="Foto do login" currentUrl={settings?.hero_image_url ?? null} />

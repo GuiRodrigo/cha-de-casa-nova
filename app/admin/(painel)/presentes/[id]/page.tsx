@@ -26,7 +26,7 @@ export default async function EditarPresentePage({ params }: { params: Promise<{
           storeUrl: gift.store_url ?? "",
           categoryId: gift.category_id,
           totalLimit: gift.total_limit,
-          maxPerGuest: gift.max_per_guest,
+          maxPerGroup: gift.max_per_group,
           isActive: gift.is_active,
           imageUrl: gift.image_url,
           taken,

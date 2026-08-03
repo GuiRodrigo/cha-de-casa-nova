@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { formatPhoneMask, normalizeName } from "@/lib/format";
+import { normalizeName } from "@/lib/format";
+import { CopyLinkButton } from "./copy-link-button";
 
 export type ConviteEntry = {
   id: string;
   name: string;
-  guests: { id: string; name: string; phone: string; state: "confirmed" | "declined" | "pending" }[];
+  slug: string;
+  guests: { id: string; name: string; state: "confirmed" | "declined" | "pending" }[];
 };
 
 const BADGE = {
@@ -36,17 +38,17 @@ export function ConviteList({ convites }: { convites: ConviteEntry[] }) {
         <Link key={c.id} href={`/admin/convidados/${c.id}`} className="block rounded-app border border-line">
           <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
             <span className="label-upper">{c.name}</span>
-            <span className="text-xs text-inkmuted">
-              {c.guests.length} {c.guests.length === 1 ? "convidado" : "convidados"}
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-inkmuted">
+                {c.guests.length} {c.guests.length === 1 ? "convidado" : "convidados"}
+              </span>
+              <CopyLinkButton slug={c.slug} />
+            </div>
           </div>
           <ul>
             {c.guests.map((g) => (
               <li key={g.id} className="flex items-center justify-between border-b border-line px-4 py-3 last:border-0">
-                <span>
-                  <span className="block text-sm font-bold text-ink">{g.name}</span>
-                  <span className="block text-[13px] text-inkmuted">{formatPhoneMask(g.phone)}</span>
-                </span>
+                <span className="block text-sm font-bold text-ink">{g.name}</span>
                 <span className={`font-label text-[10.5px] font-bold uppercase tracking-[0.08em] ${BADGE[g.state].cls}`}>
                   {BADGE[g.state].label}
                 </span>

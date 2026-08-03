@@ -3,9 +3,9 @@ export function validateGuestName(name: string): string | null {
   return null;
 }
 
-export function validateGiftLimits(totalLimit: number, maxPerGuest: number): string | null {
+export function validateGiftLimits(totalLimit: number, maxPerGroup: number): string | null {
   const ok = (n: number) => Number.isInteger(n) && n >= 1;
-  if (!ok(totalLimit) || !ok(maxPerGuest)) {
+  if (!ok(totalLimit) || !ok(maxPerGroup)) {
     return "Limites precisam ser números inteiros maiores que zero.";
   }
   return null;
