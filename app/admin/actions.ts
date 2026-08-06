@@ -276,6 +276,7 @@ export async function saveSiteTexts(_prev: SettingsState, formData: FormData): P
     couple_names: val("coupleNames"),
     welcome_text: val("welcomeText"),
     message: val("message"),
+    gift_gate_message: val("giftGateMessage"),
   };
   const { error } = await supabase.from("settings").update({ site_texts: merged }).eq("id", 1);
   if (error) return { error: "Não deu certo salvar. Tente de novo.", ok: false };
