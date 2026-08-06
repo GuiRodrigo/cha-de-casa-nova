@@ -13,9 +13,16 @@ const TOAST_MESSAGES = {
   generic: "Não deu certo. Tente de novo.",
 } as const;
 
-export function GiftGrid({ sections }: { sections: GiftSection[] }) {
+export function GiftGrid({
+  sections,
+  showContinue,
+}: {
+  sections: GiftSection[];
+  showContinue: boolean;
+}) {
   const router = useRouter();
   const [, startTransition] = useTransition();
+  const [view, setView] = useState<"lista" | "cards">("lista");
   const allGifts = sections.flatMap((s) => s.gifts);
   const [qty, setQty] = useState<Record<string, number>>(() =>
     Object.fromEntries(allGifts.map((g) => [g.id, g.myQuantity]))
@@ -58,11 +65,102 @@ export function GiftGrid({ sections }: { sections: GiftSection[] }) {
 
   return (
     <div className="flex flex-1 flex-col">
+      <div className="mt-5 flex items-center justify-end gap-1 rounded-full border-[1.5px] border-line bg-white p-1 self-end">
+        {(["lista", "cards"] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            aria-pressed={view === v}
+            onClick={() => setView(v)}
+            className={`rounded-full px-3.5 py-1.5 font-label text-[12px] font-extrabold capitalize transition-colors ${
+              view === v ? "bg-brand text-white" : "text-inkmuted"
+            }`}
+          >
+            {v}
+          </button>
+        ))}
+      </div>
+
       {sections.map((section) => (
-        <section key={section.title ?? "all"} className="mt-5">
+        <section key={section.title ?? "all"} className="mt-3">
           {section.title && (
             <h2 className="label-upper px-1 pb-2">{section.title}</h2>
           )}
+          {view === "lista" ? (
+            <div className="overflow-hidden rounded-[18px] border-[1.5px] border-line bg-white">
+              {section.gifts.map((g, i) => {
+                const n = qty[g.id] ?? 0;
+                const on = n > 0;
+                return (
+                  <div
+                    key={g.id}
+                    className={`${i > 0 ? "border-t border-line" : ""} ${on ? "bg-softbg/60" : ""} transition-colors`}
+                  >
+                    <button
+                      type="button"
+                      aria-label={on ? `Remover ${g.name}` : `Escolher ${g.name}`}
+                      disabled={busyId !== null}
+                      onClick={() => apply(g, on ? 0 : 1)}
+                      className="flex w-full items-center gap-3 px-4 py-3 text-left"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-label text-[14px] font-bold leading-tight text-ink">
+                          {g.name}
+                        </span>
+                        {g.description && (
+                          <span className="mt-0.5 block text-[11.5px] leading-[1.35] text-inkmuted">{g.description}</span>
+                        )}
+                        {g.priceCents != null && (
+                          <span className="mt-0.5 block text-[11.5px] font-bold text-inkmuted">{formatPrice(g.priceCents)}</span>
+                        )}
+                      </span>
+                      <span
+                        aria-hidden
+                        className={`flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full text-[15px] font-extrabold ${
+                          on ? "bg-brand text-white" : "border-[1.5px] border-line bg-white text-inkmuted"
+                        }`}
+                      >
+                        {on ? "✓" : "+"}
+                      </span>
+                    </button>
+                    {(g.storeUrl || (on && g.maxSelectable > 1)) && (
+                      <div className="-mt-1 flex items-center justify-between gap-3 px-4 pb-3">
+                        {g.storeUrl ? (
+                          <a
+                            href={g.storeUrl} target="_blank" rel="noreferrer"
+                            className="text-[11.5px] font-bold text-brand"
+                          >
+                            Ver na loja ↗
+                          </a>
+                        ) : <span />}
+                        {on && g.maxSelectable > 1 && (
+                          <span className="flex items-center gap-3 rounded-full border border-line px-1 py-1">
+                            <button
+                              type="button" aria-label="Diminuir quantidade"
+                              disabled={busyId !== null}
+                              onClick={() => apply(g, n - 1)}
+                              className="flex h-7 w-7 items-center justify-center rounded-full bg-softbg text-base font-bold text-ink"
+                            >
+                              −
+                            </button>
+                            <span className="text-sm font-extrabold text-ink">{n}</span>
+                            <button
+                              type="button" aria-label="Aumentar quantidade"
+                              disabled={busyId !== null || n >= g.maxSelectable}
+                              onClick={() => apply(g, n + 1)}
+                              className="flex h-7 w-7 items-center justify-center rounded-full bg-softbg text-base font-bold text-ink disabled:opacity-35"
+                            >
+                              +
+                            </button>
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
             {section.gifts.map((g) => {
               const n = qty[g.id] ?? 0;
@@ -142,22 +240,31 @@ export function GiftGrid({ sections }: { sections: GiftSection[] }) {
               );
             })}
           </div>
+          )}
         </section>
       ))}
 
       {toast && (
-        <div className="pointer-events-none sticky bottom-24 z-20 flex justify-center px-5">
+        <div
+          className={`pointer-events-none sticky z-20 flex justify-center px-5 ${
+            showContinue ? "bottom-24" : "bottom-6"
+          }`}
+        >
           <div className="rounded-full bg-ink px-4 py-2.5 text-[13px] font-semibold text-white shadow-lg">
             {toast}
           </div>
         </div>
       )}
 
-      <FixedCta>
-        <button type="button" onClick={() => router.push("/confirmacao")} className="btn-primary">
-          {count > 0 ? `Finalizar (${count})` : "Finalizar sem presente"}
-        </button>
-      </FixedCta>
+      {showContinue ? (
+        <FixedCta>
+          <button type="button" onClick={() => router.push("/confirmacao")} className="btn-primary">
+            {count > 0 ? `Finalizar (${count})` : "Finalizar sem presente"}
+          </button>
+        </FixedCta>
+      ) : (
+        <div className="pb-8" />
+      )}
     </div>
   );
 }

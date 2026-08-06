@@ -50,9 +50,12 @@ export default async function ConvitePage() {
         </div>
       )}
       <FixedCta>
-        <Link href="/presenca" className="btn-primary">
-          {answered ? "Rever minha resposta" : "Confirmar presença"}
-        </Link>
+        <div className="flex flex-col gap-2.5">
+          <Link href="/presenca" className="btn-primary">
+            {answered ? "Rever minha resposta" : "Confirmar presença"}
+          </Link>
+          <Link href="/presentes" className="btn-ghost">Ver lista de presentes</Link>
+        </div>
       </FixedCta>
     </main>
   );

@@ -2,7 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { requireInvite } from "@/lib/guest-data";
-import { destroySession, getSessionInviteId } from "@/lib/session";
+import { createInviteSession, destroySession, getSessionInviteId } from "@/lib/session";
+import { resolveDestino, searchInviteMatches, type InviteMatch } from "@/lib/invite-search";
 import { disablePreview, isPreviewActive } from "@/lib/preview";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -10,7 +11,7 @@ export async function saveAttendance(confirmedIds: string[]): Promise<void> {
   const { invite, members, isPreview } = await requireInvite();
   const valid = new Set(members.map((g) => g.id));
   const confirmed = confirmedIds.filter((id) => valid.has(id));
-  if (isPreview) redirect(confirmed.length > 0 ? "/presentes" : "/confirmacao");
+  if (isPreview) redirect(confirmed.length > 0 ? "/presentes?fluxo=1" : "/confirmacao");
   const now = new Date().toISOString();
   const supabase = createAdminClient();
   for (const member of members) {
@@ -25,7 +26,7 @@ export async function saveAttendance(confirmedIds: string[]): Promise<void> {
     const { error } = await supabase.from("gift_selections").delete().eq("group_id", invite.id);
     if (error) throw new Error("Falha ao salvar presença");
   }
-  redirect(confirmed.length > 0 ? "/presentes" : "/confirmacao");
+  redirect(confirmed.length > 0 ? "/presentes?fluxo=1" : "/confirmacao");
 }
 
 export type SetGiftResult =
@@ -57,4 +58,23 @@ export async function logout(): Promise<void> {
   await destroySession();
   await disablePreview();
   redirect(wasPreview ? "/admin/resumo" : "/");
+}
+
+export async function searchGuests(query: string): Promise<InviteMatch[]> {
+  const { data } = await createAdminClient().from("guests").select("id, name, group_id");
+  return searchInviteMatches(data ?? [], query);
+}
+
+export async function enterInviteByGuest(
+  guestId: string,
+  destino?: string
+): Promise<{ error: string } | undefined> {
+  const { data } = await createAdminClient()
+    .from("guests")
+    .select("group_id")
+    .eq("id", guestId)
+    .maybeSingle();
+  if (!data) return { error: "Não encontramos mais esse convite. Tente buscar de novo." };
+  await createInviteSession(data.group_id);
+  redirect(resolveDestino(destino));
 }

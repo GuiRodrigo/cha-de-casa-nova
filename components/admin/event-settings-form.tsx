@@ -16,7 +16,7 @@ function Feedback({ state }: { state: SettingsState }) {
 
 export type EventDefaults = {
   eventDate: string; eventTime: string; address: string; mapsUrl: string; rsvpDeadline: string;
-  coupleNames: string; welcomeText: string; message: string;
+  coupleNames: string; welcomeText: string; message: string; giftGateMessage: string;
 };
 
 export function EventSettingsForm({ defaults }: { defaults: EventDefaults }) {
@@ -68,6 +68,17 @@ export function EventSettingsForm({ defaults }: { defaults: EventDefaults }) {
         <div>
           <label htmlFor="message" className="label-upper">Recado do casal</label>
           <textarea id="message" name="message" defaultValue={defaults.message} rows={3} className={inputCls} />
+        </div>
+        <div>
+          <label htmlFor="giftGateMessage" className="label-upper">Mensagem do link da lista de presentes</label>
+          <textarea
+            id="giftGateMessage"
+            name="giftGateMessage"
+            defaultValue={defaults.giftGateMessage}
+            rows={2}
+            placeholder="Para ver a lista de presentes, primeiro encontre o convite no seu nome aqui embaixo."
+            className={inputCls}
+          />
         </div>
         <Feedback state={textState} />
         <button type="submit" disabled={textPending} className="btn-primary">

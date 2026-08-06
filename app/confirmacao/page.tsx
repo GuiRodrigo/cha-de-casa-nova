@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { logout } from "@/app/actions";
 import { PreviewBanner } from "@/components/guest/preview-banner";
 import { formatDayMonth } from "@/lib/format";
@@ -70,6 +71,12 @@ export default async function ConfirmacaoPage() {
                 Nenhum — sua presença já é o presente.
               </div>
             )}
+            <Link
+              href="/presentes?de=confirmacao"
+              className="mt-2.5 inline-block text-[13px] font-bold text-brand"
+            >
+              Ver ou editar presentes →
+            </Link>
           </div>
         </div>
       )}
