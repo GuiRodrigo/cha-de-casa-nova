@@ -558,14 +558,13 @@ E no final, o bloco `<FixedCta>` vira:
 
 - [ ] **Step 3: Página `/presentes` contextual**
 
-`app/presentes/page.tsx` completo:
+> **ATENÇÃO (rebase):** o commit `c34f430` adicionou a esta página o cartão "Preferência de cores dos noivos" e, ao `GiftGrid`, um toggle lista/cards. Esses elementos DEVEM ser preservados exatamente como estão. Faça edições cirúrgicas — NÃO reescreva o arquivo do zero.
+
+Edições em `app/presentes/page.tsx` (o restante do arquivo, incluindo o cartão de cores, permanece intocado):
+
+1. Assinatura e contexto:
 
 ```tsx
-import Link from "next/link";
-import { GiftGrid } from "@/components/guest/gift-grid";
-import { PreviewBanner } from "@/components/guest/preview-banner";
-import { getGiftSections, requireInvite } from "@/lib/guest-data";
-
 export default async function PresentesPage({
   searchParams,
 }: {
@@ -576,32 +575,26 @@ export default async function PresentesPage({
   const inFlow = sp.fluxo === "1";
   const backHref = inFlow ? "/presenca" : sp.de === "confirmacao" ? "/confirmacao" : "/convite";
   const sections = await getGiftSections(invite.id);
+```
 
-  return (
-    <main className="shell flex flex-1 flex-col px-5 pt-14">
-      <PreviewBanner />
-      <div className="px-1">
+2. O link de voltar `<Link href="/presenca" className="btn-back">← Voltar</Link>` vira:
+
+```tsx
         <Link href={backHref} className="btn-back">← Voltar</Link>
-        <h1 className="mt-5 font-display text-[28px] font-semibold text-ink">Lista de presentes</h1>
-        <p className="mt-1 text-[13.5px] leading-relaxed text-inkmuted">
-          Escolha quantos quiser — ou nenhum. Fique totalmente à vontade.
-        </p>
-      </div>
-      {sections.length > 0 ? (
+```
+
+3. `<GiftGrid sections={sections} />` vira:
+
+```tsx
         <GiftGrid sections={sections} showContinue={inFlow} />
-      ) : (
-        <div className="mt-10 flex flex-col gap-6 px-1">
-          <p className="text-center text-sm text-inkmuted">
-            A lista de presentes está vazia por enquanto — sua presença já é o presente.
-          </p>
+```
+
+4. No estado de lista vazia, `<Link href="/confirmacao" className="btn-ghost">Continuar</Link>` vira:
+
+```tsx
           <Link href={inFlow ? "/confirmacao" : backHref} className="btn-ghost">
             {inFlow ? "Continuar" : "← Voltar"}
           </Link>
-        </div>
-      )}
-    </main>
-  );
-}
 ```
 
 - [ ] **Step 4: Verificar no dev server**
