@@ -14,7 +14,7 @@ const inputCls =
 
 export function InviteSearch({ destino }: { destino?: string }) {
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<InviteMatch[] | null>(null);
+  const [results, setResults] = useState<{ q: string; items: InviteMatch[] } | null>(null);
   const [selected, setSelected] = useState<InviteMatch | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [entering, startEntering] = useTransition();
@@ -26,7 +26,7 @@ export function InviteSearch({ destino }: { destino?: string }) {
     let alive = true;
     const t = setTimeout(async () => {
       const r = await searchGuests(query).catch(() => []);
-      if (alive) setResults(r);
+      if (alive) setResults({ q: query, items: r });
     }, 300);
     return () => {
       alive = false;
@@ -34,8 +34,7 @@ export function InviteSearch({ destino }: { destino?: string }) {
     };
   }, [query]);
 
-  const effectiveResults =
-    normalizeName(query).length < MIN_QUERY_LENGTH ? null : results;
+  const effectiveResults = results?.q === query ? results.items : null;
 
   if (selected) {
     const names = [selected.name, ...selected.otherNames];
