@@ -1,18 +1,25 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { InviteSearch } from "@/components/guest/invite-search";
 import { PreviewBanner } from "@/components/guest/preview-banner";
 import { formatDateUpper } from "@/lib/format";
 import { getSettings, siteText } from "@/lib/guest-data";
+import { resolveDestino } from "@/lib/invite-search";
 import { isPreviewActive } from "@/lib/preview";
 import { getSessionInviteId } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export default async function EntradaPage() {
+export default async function EntradaPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ destino?: string }>;
+}) {
+  const { destino } = await searchParams;
   const inviteId = await getSessionInviteId();
   if (inviteId) {
     const { data } = await createAdminClient()
       .from("guest_groups").select("id").eq("id", inviteId).maybeSingle();
-    if (data) redirect("/convite");
+    if (data) redirect(resolveDestino(destino));
   }
   const isPreview = await isPreviewActive();
   const settings = await getSettings();
@@ -63,12 +70,12 @@ export default async function EntradaPage() {
       <div className="shell flex flex-1 flex-col px-6 pb-8 pt-7">
         <h2 className="font-display text-2xl font-semibold text-ink">Que bom te ver por aqui!</h2>
         <p className="mt-1.5 text-sm leading-relaxed text-inkmuted">
-          Para confirmar sua presença e escolher um presente, abra o site pelo link
-          do seu convite — aquele que você recebeu no WhatsApp.
+          {destino === "presentes"
+            ? (siteText(settings, "gift_gate_message") ??
+              "Para ver a lista de presentes, primeiro encontre o convite no seu nome aqui embaixo.")
+            : "Busque seu nome para abrir seu convite — ou entre pelo link que você recebeu no WhatsApp."}
         </p>
-        <p className="mt-3 text-sm leading-relaxed text-inkmuted">
-          Não achou o link? É só pedir de novo para quem te convidou.
-        </p>
+        <InviteSearch destino={destino} />
         {isPreview && (
           <div className="mt-auto pt-6">
             <Link href="/convite" className="btn-primary">
