@@ -16,6 +16,16 @@ export default async function PresentesPage() {
         <p className="mt-1 text-[13.5px] leading-relaxed text-inkmuted">
           Escolha quantos quiser — ou nenhum. Fique totalmente à vontade.
         </p>
+        <div className="mt-4 flex items-center justify-between gap-3 rounded-app border-[1.5px] border-line bg-white px-4 py-3">
+          <span className="text-[12.5px] font-bold leading-snug text-inkmuted">
+            Preferência de cores dos noivos
+          </span>
+          <span className="flex shrink-0 items-center gap-2" role="img" aria-label="Preto, cinza inox e marrom">
+            <span title="Preto" className="h-[22px] w-[22px] rounded-full border border-black/10" style={{ background: "linear-gradient(145deg, #3b3735, #181513)" }} />
+            <span title="Cinza inox" className="h-[22px] w-[22px] rounded-full border border-black/10" style={{ background: "linear-gradient(145deg, #c9cbcd, #8d9094)" }} />
+            <span title="Marrom" className="h-[22px] w-[22px] rounded-full border border-black/10" style={{ background: "linear-gradient(145deg, #a8743c, #7a4a20)" }} />
+          </span>
+        </div>
       </div>
       {sections.length > 0 ? (
         <GiftGrid sections={sections} />
