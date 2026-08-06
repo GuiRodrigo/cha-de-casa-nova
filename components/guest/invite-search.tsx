@@ -14,27 +14,39 @@ const inputCls =
 
 export function InviteSearch({ destino }: { destino?: string }) {
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<{ q: string; items: InviteMatch[] } | null>(null);
+  const [results, setResults] = useState<{
+    q: string;
+    items: InviteMatch[];
+    error: boolean;
+  } | null>(null);
   const [selected, setSelected] = useState<InviteMatch | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [entering, startEntering] = useTransition();
 
+  const isValidQuery = normalizeName(query).length >= MIN_QUERY_LENGTH;
+
   useEffect(() => {
-    if (normalizeName(query).length < MIN_QUERY_LENGTH) {
+    if (!isValidQuery) {
       return;
     }
     let alive = true;
     const t = setTimeout(async () => {
-      const r = await searchGuests(query).catch(() => []);
-      if (alive) setResults({ q: query, items: r });
+      const r = await searchGuests(query).catch(() => null);
+      if (!alive) return;
+      if (r === null) {
+        setResults({ q: query, items: [], error: true });
+      } else {
+        setResults({ q: query, items: r, error: false });
+      }
     }, 300);
     return () => {
       alive = false;
       clearTimeout(t);
     };
-  }, [query]);
+  }, [query, isValidQuery]);
 
-  const effectiveResults = results?.q === query ? results.items : null;
+  const current = results?.q === query ? results : null;
+  const searching = isValidQuery && !current;
 
   if (selected) {
     const names = [selected.name, ...selected.otherNames];
@@ -99,30 +111,40 @@ export function InviteSearch({ destino }: { destino?: string }) {
         autoComplete="off"
         className={inputCls}
       />
-      {effectiveResults && effectiveResults.length > 0 && (
-        <div className="mt-3 flex flex-col gap-2">
-          {effectiveResults.map((r) => (
-            <button
-              key={r.guestId}
-              type="button"
-              onClick={() => setSelected(r)}
-              className="rounded-app border-[1.5px] border-line bg-white px-[18px] py-3.5 text-left transition-colors hover:border-brand"
-            >
-              <div className="text-[15px] font-bold text-ink">{r.name}</div>
-              <div className="mt-0.5 text-[12.5px] text-inkmuted">
-                {r.otherNames.length > 0
-                  ? `Convite com ${formatNameList(r.otherNames)}`
-                  : "Convite individual"}
-              </div>
-            </button>
-          ))}
-        </div>
-      )}
-      {effectiveResults && effectiveResults.length === 0 && (
-        <p className="mt-3 text-[13px] leading-relaxed text-inkmuted">
-          Não achamos nenhum convite com esse nome. Confira a grafia ou fale com quem te convidou.
-        </p>
-      )}
+      <div aria-live="polite">
+        {searching && (
+          <p className="mt-3 text-[13px] leading-relaxed text-inkmuted">Buscando…</p>
+        )}
+        {current && current.items.length > 0 && (
+          <div className="mt-3 flex flex-col gap-2">
+            {current.items.map((r) => (
+              <button
+                key={r.guestId}
+                type="button"
+                onClick={() => setSelected(r)}
+                className="rounded-app border-[1.5px] border-line bg-white px-[18px] py-3.5 text-left transition-colors hover:border-brand"
+              >
+                <div className="text-[15px] font-bold text-ink">{r.name}</div>
+                <div className="mt-0.5 text-[12.5px] text-inkmuted">
+                  {r.otherNames.length > 0
+                    ? `Convite com ${formatNameList(r.otherNames)}`
+                    : "Convite individual"}
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+        {current && current.items.length === 0 && !current.error && (
+          <p className="mt-3 text-[13px] leading-relaxed text-inkmuted">
+            Não achamos nenhum convite com esse nome. Confira a grafia ou fale com quem te convidou.
+          </p>
+        )}
+        {current && current.error && (
+          <p className="mt-3 text-[13px] leading-relaxed text-inkmuted">
+            Não deu para buscar agora. Verifique a conexão e tente de novo.
+          </p>
+        )}
+      </div>
     </div>
   );
 }

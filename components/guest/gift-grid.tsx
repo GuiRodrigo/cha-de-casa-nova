@@ -245,7 +245,11 @@ export function GiftGrid({
       ))}
 
       {toast && (
-        <div className="pointer-events-none sticky bottom-24 z-20 flex justify-center px-5">
+        <div
+          className={`pointer-events-none sticky z-20 flex justify-center px-5 ${
+            showContinue ? "bottom-24" : "bottom-6"
+          }`}
+        >
           <div className="rounded-full bg-ink px-4 py-2.5 text-[13px] font-semibold text-white shadow-lg">
             {toast}
           </div>
