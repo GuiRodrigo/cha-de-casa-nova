@@ -13,7 +13,13 @@ const TOAST_MESSAGES = {
   generic: "Não deu certo. Tente de novo.",
 } as const;
 
-export function GiftGrid({ sections }: { sections: GiftSection[] }) {
+export function GiftGrid({
+  sections,
+  showContinue,
+}: {
+  sections: GiftSection[];
+  showContinue: boolean;
+}) {
   const router = useRouter();
   const [, startTransition] = useTransition();
   const [view, setView] = useState<"lista" | "cards">("lista");
@@ -246,11 +252,15 @@ export function GiftGrid({ sections }: { sections: GiftSection[] }) {
         </div>
       )}
 
-      <FixedCta>
-        <button type="button" onClick={() => router.push("/confirmacao")} className="btn-primary">
-          {count > 0 ? `Finalizar (${count})` : "Finalizar sem presente"}
-        </button>
-      </FixedCta>
+      {showContinue ? (
+        <FixedCta>
+          <button type="button" onClick={() => router.push("/confirmacao")} className="btn-primary">
+            {count > 0 ? `Finalizar (${count})` : "Finalizar sem presente"}
+          </button>
+        </FixedCta>
+      ) : (
+        <div className="pb-8" />
+      )}
     </div>
   );
 }

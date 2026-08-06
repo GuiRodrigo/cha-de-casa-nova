@@ -56,23 +56,24 @@ export function computeGiftAvailability(
   return views;
 }
 
-export async function requireInvite(): Promise<{
+export async function requireInvite(loginDestino?: "presentes"): Promise<{
   invite: { id: string; name: string };
   members: GuestRow[];
   isPreview: boolean;
 }> {
+  const entry = loginDestino === "presentes" ? "/?destino=presentes" : "/";
   const inviteId = await getSessionInviteId();
   if (!inviteId) {
     if (await isPreviewActive()) {
       const preview = makePreviewInvite();
       return { ...preview, isPreview: true };
     }
-    redirect("/");
+    redirect(entry);
   }
   const supabase = createAdminClient();
   const { data: group } = await supabase
     .from("guest_groups").select("id, name").eq("id", inviteId).maybeSingle();
-  if (!group) redirect("/");
+  if (!group) redirect(entry);
   const { data: members } = await supabase
     .from("guests").select("*").eq("group_id", group.id).order("created_at");
   return { invite: { id: group.id, name: group.name }, members: members ?? [], isPreview: false };
