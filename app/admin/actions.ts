@@ -4,6 +4,7 @@ import { compare, hash } from "bcryptjs";
 import { redirect } from "next/navigation";
 import { createAdminSession, destroyAdminSession, isAdminSessionValid } from "@/lib/admin-session";
 import { disablePreview, enablePreview } from "@/lib/preview";
+import { resolveMapsCoords } from "@/lib/maps-resolve";
 import { destroySession } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseConvitePayload, parsePriceToCents, validateGiftLimits, validateImageMeta } from "@/lib/admin-validate";
@@ -246,22 +247,33 @@ async function deleteStorageImageIfOurs(url: string): Promise<void> {
   }
 }
 
-export type SettingsState = { error: string | null; ok: boolean };
+export type SettingsState = { error: string | null; ok: boolean; warning?: string };
 
 export async function saveEventSettings(_prev: SettingsState, formData: FormData): Promise<SettingsState> {
   await requireAdmin();
   const val = (key: string) => String(formData.get(key) ?? "").trim() || null;
+  const mapsUrl = val("mapsUrl");
+  const coords = mapsUrl ? await resolveMapsCoords(mapsUrl) : null;
   const { error } = await createAdminClient()
     .from("settings")
     .update({
       event_date: val("eventDate"),
       event_time: val("eventTime"),
       address: val("address"),
-      maps_url: val("mapsUrl"),
+      maps_url: mapsUrl,
+      maps_lat: coords?.lat ?? null,
+      maps_lng: coords?.lng ?? null,
       rsvp_deadline: val("rsvpDeadline"),
     })
     .eq("id", 1);
   if (error) return { error: "Não deu certo salvar. Tente de novo.", ok: false };
+  if (mapsUrl && !coords) {
+    return {
+      error: null,
+      ok: true,
+      warning: "Salvamos o link, mas não localizamos o ponto no mapa. O site vai mostrar o endereço.",
+    };
+  }
   return { error: null, ok: true };
 }
 

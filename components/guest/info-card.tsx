@@ -49,23 +49,39 @@ export function InfoCard({ settings }: { settings: SettingsRow }) {
 
   if (settings.address) {
     const q = encodeURIComponent(settings.address);
+    const temCoords = settings.maps_lat != null && settings.maps_lng != null;
+    // Com coordenada o embed mostra o ponto exato; sem ela, cai na busca pelo endereço.
+    const embedSrc = temCoords
+      ? `https://www.google.com/maps?q=${settings.maps_lat},${settings.maps_lng}&z=17&output=embed`
+      : `https://www.google.com/maps?q=${q}&output=embed`;
+    const abrirHref =
+      settings.maps_url ||
+      (temCoords
+        ? `https://www.google.com/maps/search/?api=1&query=${settings.maps_lat},${settings.maps_lng}`
+        : `https://www.google.com/maps/search/?api=1&query=${q}`);
     rows.push(
       <Row key="where" icon={icons.pin} title="Onde">
         {settings.address}
         <div className="relative mt-3.5 h-[150px] overflow-hidden rounded-xl border border-line bg-softbg">
           <iframe
             title="Mapa do local"
-            src={`https://www.google.com/maps?q=${q}&output=embed`}
+            src={embedSrc}
             loading="lazy"
-            className="h-full w-full border-0"
+            // pointer-events-none: sem isso o iframe engole o toque e abre o mapa
+            // navegável do Google; com isso o quadro inteiro vira o link cadastrado.
+            className="pointer-events-none h-full w-full border-0"
             referrerPolicy="no-referrer-when-downgrade"
           />
           <a
-            href={settings.maps_url || `https://www.google.com/maps/search/?api=1&query=${q}`}
-            target="_blank" rel="noreferrer"
-            className="absolute bottom-2 right-2 rounded-[9px] bg-white px-3 py-1.5 text-[11px] font-bold text-brand shadow-[0_2px_8px_rgba(45,45,70,0.12)]"
+            href={abrirHref}
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Abrir o local no Google Maps"
+            className="absolute inset-0 flex items-end justify-end p-2"
           >
-            Abrir no mapa →
+            <span className="rounded-[9px] bg-white px-3 py-1.5 text-[11px] font-bold text-brand shadow-[0_2px_8px_rgba(45,45,70,0.12)]">
+              Abrir no mapa →
+            </span>
           </a>
         </div>
       </Row>

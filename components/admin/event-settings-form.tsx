@@ -10,6 +10,7 @@ const inputCls =
 
 function Feedback({ state }: { state: SettingsState }) {
   if (state.error) return <p role="alert" className="text-sm font-semibold text-red-600">{state.error}</p>;
+  if (state.warning) return <p role="status" className="text-sm font-semibold text-amber-700">{state.warning}</p>;
   if (state.ok) return <p role="status" className="text-sm font-semibold text-brand">Salvo ✓</p>;
   return null;
 }
