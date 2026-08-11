@@ -8,6 +8,7 @@ import { resolveMapsCoords } from "@/lib/maps-resolve";
 import { destroySession } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseConvitePayload, parsePriceToCents, validateGiftLimits, validateImageMeta } from "@/lib/admin-validate";
+import { buildPixPayload, normalizePixKey } from "@/lib/pix";
 import { requireAdmin } from "@/lib/admin-data";
 import { generateSlug } from "@/lib/slug";
 import type { Database } from "@/lib/supabase/types";
@@ -394,13 +395,31 @@ export async function savePixSettings(_prev: SettingsState, formData: FormData):
     return { error: "Tipo de chave inválido.", ok: false };
   }
 
+  // Gravamos a chave já normalizada: o convidado copia a forma que os bancos
+  // aceitam, não a que o admin digitou com máscara.
+  let chave = pixKey;
+  if (pixKey) {
+    const normalizada = normalizePixKey(pixKey, pixKeyType);
+    if (!normalizada.ok) return { error: normalizada.error, ok: false };
+    chave = normalizada.key;
+    // Nome e cidade não vazios ainda não garantem QR: `sanitizePixText` derruba
+    // acento e pontuação e pode sobrar string vazia — aí o QR sumiria calado.
+    if (!buildPixPayload({ key: chave, name: ownerName, city })) {
+      return {
+        error:
+          "O nome do recebedor e a cidade precisam ter letras ou números — o padrão do QR Code não aceita só símbolos.",
+        ok: false,
+      };
+    }
+  }
+
   const { error } = await createAdminClient()
     .from("settings")
     .update({
-      pix_key: pixKey || null,
-      pix_key_type: pixKey ? pixKeyType || null : null,
-      pix_owner_name: pixKey ? ownerName : null,
-      pix_city: pixKey ? city : null,
+      pix_key: chave || null,
+      pix_key_type: chave ? pixKeyType || null : null,
+      pix_owner_name: chave ? ownerName : null,
+      pix_city: chave ? city : null,
     })
     .eq("id", 1);
   if (error) return { error: "Não deu certo salvar. Tente de novo.", ok: false };

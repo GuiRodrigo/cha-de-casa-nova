@@ -66,6 +66,8 @@ export async function PixCard({
         </div>
         <CopyButton
           value={chave}
+          ariaLabel="Copiar a chave Pix"
+          promptLabel="Copie a chave Pix:"
           className="ml-auto shrink-0 rounded-[8px] bg-brand px-3 py-2 font-label text-[10.5px] font-extrabold text-white"
         />
       </div>
@@ -73,7 +75,11 @@ export async function PixCard({
       {payload && qrSvg && (
         <div className="mt-3 flex items-center gap-3">
           <div
-            className="h-[74px] w-[74px] shrink-0 overflow-hidden rounded-[9px] border border-line bg-white p-1 [&>svg]:h-full [&>svg]:w-full"
+            role="img"
+            aria-label="QR Code do Pix"
+            // Abaixo de ~110px cada módulo do QR fica menor que 0,4 mm em tela e
+            // a câmera do celular não consegue focar. Não diminua.
+            className="h-[110px] w-[110px] shrink-0 overflow-hidden rounded-[9px] border border-line bg-white p-1 [&>svg]:h-full [&>svg]:w-full md:h-[150px] md:w-[150px]"
             // SVG gerado no servidor pela biblioteca `qrcode` a partir do BR Code
             // montado com os dados do próprio admin — não há entrada de terceiros.
             dangerouslySetInnerHTML={{ __html: qrSvg }}
@@ -86,6 +92,8 @@ export async function PixCard({
               value={payload}
               label="Copiar código Pix"
               copiedLabel="Código copiado ✓"
+              ariaLabel="Copiar o código Pix copia e cola"
+              promptLabel="Copie o código Pix:"
               className="mt-1 font-label text-[11px] font-extrabold text-brand"
             />
           </div>
