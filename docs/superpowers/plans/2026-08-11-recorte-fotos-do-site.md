@@ -824,12 +824,21 @@ export function CropDialog({
     if (!area) return;
     setBusy(true);
     setError(null);
+    let blob: Blob;
     try {
-      onConfirm(await cropToBlob(src, area, slot));
+      blob = await cropToBlob(src, area, slot);
     } catch {
       setError("Não deu para gerar a imagem. Tente outra foto.");
+      return;
+    } finally {
+      // Sempre libera o botão: se o pai não desmontar o diálogo na hora,
+      // deixá-lo em "Gerando…" travaria também o Cancelar. Em React 19,
+      // atualizar estado depois de desmontar é no-op.
       setBusy(false);
     }
+    // Fora do try de propósito: um erro do pai não é falha de geração da
+    // imagem, e diagnosticá-lo assim descartaria um recorte que deu certo.
+    onConfirm(blob);
   }
 
   return (
