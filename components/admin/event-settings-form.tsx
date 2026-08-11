@@ -18,6 +18,7 @@ function Feedback({ state }: { state: SettingsState }) {
 export type EventDefaults = {
   eventDate: string; eventTime: string; address: string; mapsUrl: string; rsvpDeadline: string;
   coupleNames: string; welcomeText: string; message: string; giftGateMessage: string;
+  pixMessage: string;
 };
 
 export function EventSettingsForm({ defaults }: { defaults: EventDefaults }) {
@@ -78,6 +79,17 @@ export function EventSettingsForm({ defaults }: { defaults: EventDefaults }) {
             defaultValue={defaults.giftGateMessage}
             rows={2}
             placeholder="Para ver a lista de presentes, primeiro encontre o convite no seu nome aqui embaixo."
+            className={inputCls}
+          />
+        </div>
+        <div>
+          <label htmlFor="pixMessage" className="label-upper">Mensagem do Pix</label>
+          <textarea
+            id="pixMessage"
+            name="pixMessage"
+            defaultValue={defaults.pixMessage}
+            rows={2}
+            placeholder="Se preferir, você pode presentear com o valor que quiser via Pix."
             className={inputCls}
           />
         </div>

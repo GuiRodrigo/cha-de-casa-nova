@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { RemoveGiftButton } from "@/components/guest/gifts/remove-gift-button";
+import { PixCard } from "@/components/guest/pix-card";
 import { PreviewBanner } from "@/components/guest/preview-banner";
 import { SwitchInvite } from "@/components/guest/switch-invite";
-import { getSelectedGifts, requireInvite } from "@/lib/guest-data";
+import { getSelectedGifts, getSettings, requireInvite } from "@/lib/guest-data";
 
 export default async function ResumoPresentesPage({
   searchParams,
@@ -15,6 +16,7 @@ export default async function ResumoPresentesPage({
   const voltarHref = daConfirmacao ? "/presentes?de=confirmacao" : "/presentes";
   const prontoHref = daConfirmacao ? "/confirmacao" : "/convite";
   const escolhidos = isPreview ? [] : await getSelectedGifts(invite.id);
+  const settings = await getSettings();
 
   return (
     <>
@@ -49,6 +51,8 @@ export default async function ResumoPresentesPage({
             ))}
           </ul>
         )}
+
+        {escolhidos.length === 0 && <PixCard settings={settings} />}
 
         <div className="mt-6 flex flex-col gap-2.5">
           <Link href={voltarHref} className="btn-ghost">

@@ -3,6 +3,7 @@ import { FixedCta } from "@/components/guest/fixed-cta";
 import { PreviewBanner } from "@/components/guest/preview-banner";
 import { InfoCard } from "@/components/guest/info-card";
 import { GiftPreview } from "@/components/guest/gift-preview";
+import { PixCard } from "@/components/guest/pix-card";
 import { SwitchInvite } from "@/components/guest/switch-invite";
 import { getGiftPreview, getSettings, requireInvite, siteText } from "@/lib/guest-data";
 
@@ -50,6 +51,7 @@ export default async function ConvitePage() {
       )}
       <div className="shell px-6">
         <GiftPreview {...giftPreview} />
+        <PixCard settings={settings} variant="resumido" />
       </div>
       {message && (
         <div className="shell px-8 pt-8 text-center">

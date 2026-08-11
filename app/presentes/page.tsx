@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { GiftBrowser } from "@/components/guest/gifts/gift-browser";
+import { PixCard } from "@/components/guest/pix-card";
 import { PreviewBanner } from "@/components/guest/preview-banner";
-import { getGiftSections, requireInvite } from "@/lib/guest-data";
+import { getGiftSections, getSettings, requireInvite } from "@/lib/guest-data";
 
 export default async function PresentesPage({
   searchParams,
@@ -14,6 +15,7 @@ export default async function PresentesPage({
   const backHref = daConfirmacao ? "/confirmacao" : "/convite";
   const concludeHref = daConfirmacao ? "/presentes/resumo?de=confirmacao" : "/presentes/resumo";
   const sections = await getGiftSections(invite.id);
+  const settings = await getSettings();
 
   return (
     <main className="shell flex flex-1 flex-col px-5 pt-14">
@@ -24,6 +26,7 @@ export default async function PresentesPage({
         <p className="mt-1 text-[13.5px] leading-relaxed text-inkmuted">
           Toque para escolher. Dá para mudar de ideia quando quiser.
         </p>
+        <PixCard settings={settings} />
         <div className="mt-4 flex items-center justify-between gap-3 rounded-app border-[1.5px] border-line bg-white px-4 py-3">
           <span className="text-[12.5px] font-bold leading-snug text-inkmuted">
             Preferência de cores dos noivos

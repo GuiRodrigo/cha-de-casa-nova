@@ -310,6 +310,7 @@ export async function saveSiteTexts(_prev: SettingsState, formData: FormData): P
     welcome_text: val("welcomeText"),
     message: val("message"),
     gift_gate_message: val("giftGateMessage"),
+    pix_message: val("pixMessage"),
   };
   const { error } = await supabase.from("settings").update({ site_texts: merged }).eq("id", 1);
   if (error) return { error: "Não deu certo salvar. Tente de novo.", ok: false };
@@ -371,4 +372,37 @@ export async function stopGuestPreview(): Promise<void> {
   await requireAdmin();
   await disablePreview();
   redirect("/admin/resumo");
+}
+
+const TIPOS_DE_CHAVE = ["cpf", "cnpj", "celular", "email", "aleatoria"];
+
+export async function savePixSettings(_prev: SettingsState, formData: FormData): Promise<SettingsState> {
+  await requireAdmin();
+  const val = (key: string) => String(formData.get(key) ?? "").trim();
+  const pixKey = val("pixKey");
+  const pixKeyType = val("pixKeyType");
+  const ownerName = val("pixOwnerName");
+  const city = val("pixCity");
+
+  if (pixKey && (!ownerName || !city)) {
+    return {
+      error: "Para gerar o QR Code, preencha também o nome do recebedor e a cidade.",
+      ok: false,
+    };
+  }
+  if (pixKeyType && !TIPOS_DE_CHAVE.includes(pixKeyType)) {
+    return { error: "Tipo de chave inválido.", ok: false };
+  }
+
+  const { error } = await createAdminClient()
+    .from("settings")
+    .update({
+      pix_key: pixKey || null,
+      pix_key_type: pixKey ? pixKeyType || null : null,
+      pix_owner_name: pixKey ? ownerName : null,
+      pix_city: pixKey ? city : null,
+    })
+    .eq("id", 1);
+  if (error) return { error: "Não deu certo salvar. Tente de novo.", ok: false };
+  return { error: null, ok: true };
 }
