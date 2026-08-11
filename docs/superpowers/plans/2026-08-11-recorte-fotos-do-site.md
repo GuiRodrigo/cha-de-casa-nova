@@ -520,7 +520,7 @@ export const PHOTO_GROUPS: { title: string; mobile: PhotoSlot; desktop: PhotoSlo
 - [ ] **Step 4: Rodar os testes e confirmar que passam**
 
 Run: `npx vitest run lib/__tests__/site-photos.test.ts`
-Expected: PASS, 9 testes.
+Expected: PASS, 10 testes.
 
 Run: `npx tsc --noEmit`
 Expected: sem erros.
