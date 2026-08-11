@@ -11,6 +11,8 @@ import { parseConvitePayload, parsePriceToCents, validateGiftLimits, validateIma
 import { buildPixPayload, normalizePixKey } from "@/lib/pix";
 import { requireAdmin } from "@/lib/admin-data";
 import { generateSlug } from "@/lib/slug";
+import { SLOT_COLUMNS, isPhotoSlot } from "@/lib/site-photos";
+import { storagePathFromUrl } from "@/lib/storage-path";
 import type { Database } from "@/lib/supabase/types";
 
 export type AdminLoginState = { error: string | null };
@@ -243,15 +245,11 @@ export async function uploadImage(_prev: UploadState, formData: FormData): Promi
   return { error: null, url: data.publicUrl };
 }
 
-const BUCKET_URL_MARKER = "/storage/v1/object/public/images/";
-
 async function deleteStorageImageIfOurs(url: string): Promise<void> {
-  const index = url.indexOf(BUCKET_URL_MARKER);
-  if (index === -1) return;
-  const path = url.slice(index + BUCKET_URL_MARKER.length);
+  const path = storagePathFromUrl(url);
   if (!path) return;
   try {
-    await createAdminClient().storage.from("images").remove([decodeURIComponent(path)]);
+    await createAdminClient().storage.from("images").remove([path]);
   } catch {
     // best-effort deletion must never fail the save
   }
@@ -346,6 +344,75 @@ export async function saveSitePhoto(_prev: SettingsState, formData: FormData): P
   if (error) return { error: "Não deu certo salvar. Tente de novo.", ok: false };
   if (previous && previous !== url) await deleteStorageImageIfOurs(previous);
   return { error: null, ok: true };
+}
+
+/**
+ * Grava as duas colunas do slot num único update — é isso que garante que
+ * nenhum slot fica com recorte novo apontando para o original antigo.
+ * `sourceUrl` ausente significa "só o recorte mudou" (caminho do Reenquadrar).
+ */
+export async function saveSitePhotoVariant(
+  _prev: SettingsState,
+  formData: FormData
+): Promise<SettingsState> {
+  await requireAdmin();
+  const slot = String(formData.get("slot") ?? "");
+  if (!isPhotoSlot(slot)) return { error: "Campo inválido.", ok: false };
+  const cols = SLOT_COLUMNS[slot];
+
+  const url = String(formData.get("url") ?? "").trim() || null;
+  const rawSource = formData.get("sourceUrl");
+  const sourceUrl = rawSource === null ? undefined : String(rawSource).trim() || null;
+
+  const supabase = createAdminClient();
+  const { data: cur } = await supabase.from("settings").select("*").eq("id", 1).maybeSingle();
+  const previousUrl = (cur?.[cols.url] as string | null) ?? null;
+  const previousSource = (cur?.[cols.source] as string | null) ?? null;
+
+  const patch: Record<string, string | null> = { [cols.url]: url };
+  if (sourceUrl !== undefined) patch[cols.source] = sourceUrl;
+
+  const { error } = await supabase
+    .from("settings")
+    .update(patch as Database["public"]["Tables"]["settings"]["Update"])
+    .eq("id", 1);
+  if (error) return { error: "Não deu certo salvar. Tente de novo.", ok: false };
+
+  if (previousUrl && previousUrl !== url) await deleteStorageImageIfOurs(previousUrl);
+  if (sourceUrl !== undefined && previousSource && previousSource !== sourceUrl) {
+    await deleteStorageImageIfOurs(previousSource);
+  }
+  return { error: null, ok: true };
+}
+
+/**
+ * Copia o original de outro slot para uso neste. Cópia de arquivo, não de URL:
+ * cada coluna precisa ser dona exclusiva do seu objeto no Storage para que a
+ * limpeza do arquivo antigo nunca derrube a foto do slot vizinho.
+ */
+export async function copySitePhotoSource(
+  _prev: UploadState,
+  formData: FormData
+): Promise<UploadState> {
+  await requireAdmin();
+  const from = String(formData.get("from") ?? "");
+  if (!isPhotoSlot(from)) return { error: "Campo inválido.", url: null };
+
+  const supabase = createAdminClient();
+  const { data } = await supabase.from("settings").select("*").eq("id", 1).maybeSingle();
+  const source = (data?.[SLOT_COLUMNS[from].source] as string | null) ?? null;
+  if (!source) return { error: "O outro espaço ainda não tem foto para copiar.", url: null };
+
+  const fromPath = storagePathFromUrl(source);
+  if (!fromPath) return { error: "Essa foto não pode ser copiada.", url: null };
+
+  const ext = fromPath.split(".").pop() || "webp";
+  const toPath = `uploads/${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase.storage.from("images").copy(fromPath, toPath);
+  if (error) return { error: "Não deu para copiar a foto. Tente de novo.", url: null };
+
+  const { data: pub } = supabase.storage.from("images").getPublicUrl(toPath);
+  return { error: null, url: pub.publicUrl };
 }
 
 export async function moveCategory(formData: FormData): Promise<void> {
