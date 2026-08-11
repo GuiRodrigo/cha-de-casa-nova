@@ -32,14 +32,37 @@ export function useGiftSelection({
   const [toast, setToast] = useState<string | null>(null);
   const busyRef = useRef<Set<string>>(new Set());
   const inFlightRef = useRef(0);
+  // Espelha `quantities`, atualizado em todo lugar que chama `setQuantities`.
+  // `apply` lê `anterior` daqui em vez do estado: assim seu valor de rollback
+  // reflete a última quantidade conhecida mesmo se `apply` for chamado de uma
+  // closure antiga (ver useCallback abaixo, que não depende mais de `quantities`).
+  const quantitiesRef = useRef<Record<string, number>>(quantities);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Quando o servidor devolve dados novos e nada está em voo, o servidor manda.
+  const updateQuantities = useCallback((updater: (prev: Record<string, number>) => Record<string, number>) => {
+    setQuantities((prev) => {
+      const next = updater(prev);
+      quantitiesRef.current = next;
+      return next;
+    });
+  }, []);
+
+  // `serverSignature` dá ao efeito uma dependência estável por VALOR: o objeto
+  // devolvido por `quantitiesOf(sections)` tem identidade nova a cada render,
+  // então dependemos da string (JSON.stringify) para só disparar o efeito
+  // quando o conteúdo muda de fato — sem isso, viraria loop de render.
   const serverSignature = JSON.stringify(quantitiesOf(sections));
+  // `syncTick` força uma nova checagem quando a última operação em voo termina,
+  // mesmo que `serverSignature` não tenha mudado desde a última vez que o
+  // efeito rodou: sem isso, uma atualização do servidor que chegou enquanto
+  // havia outra operação em voo (e por isso foi pulada) pode nunca ser
+  // reaplicada, caso a leitura seguinte do servidor coincida por valor com a
+  // que já estava presente da vez em que o efeito rodou (e foi ignorada).
+  const [syncTick, setSyncTick] = useState(0);
   useEffect(() => {
     if (inFlightRef.current > 0) return;
-    setQuantities(JSON.parse(serverSignature) as Record<string, number>);
-  }, [serverSignature]);
+    updateQuantities(() => quantitiesOf(sections));
+  }, [serverSignature, syncTick, updateQuantities]);
 
   useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current); }, []);
 
@@ -56,16 +79,22 @@ export function useGiftSelection({
       inFlightRef.current += 1;
       setSavingIds((ids) => [...ids, gift.id]);
 
-      const anterior = quantities[gift.id] ?? 0;
-      setQuantities((q) => ({ ...q, [gift.id]: next }));
+      const anterior = quantitiesRef.current[gift.id] ?? 0;
+      updateQuantities((q) => ({ ...q, [gift.id]: next }));
 
       const encerrar = () => {
         busyRef.current.delete(gift.id);
         inFlightRef.current -= 1;
         setSavingIds((ids) => ids.filter((id) => id !== gift.id));
-        // Um único refresh, quando a última operação termina: evita que o
-        // retorno de um item sobrescreva o estado otimista de outro.
-        if (inFlightRef.current === 0 && !isPreview) router.refresh();
+        if (inFlightRef.current === 0 && !isPreview) {
+          // Um único refresh, quando a última operação termina: evita que o
+          // retorno de um item sobrescreva o estado otimista de outro.
+          router.refresh();
+          // Força o efeito de sincronização a reavaliar mesmo se a próxima
+          // leitura do servidor coincidir por valor com a última que ele viu
+          // (ver comentário em `syncTick` acima).
+          setSyncTick((t) => t + 1);
+        }
       };
 
       void (async () => {
@@ -73,19 +102,19 @@ export function useGiftSelection({
         try {
           const [res] = await Promise.all([setGift(gift.id, next), espera]);
           if (!res.ok) {
-            setQuantities((q) => ({ ...q, [gift.id]: anterior }));
+            updateQuantities((q) => ({ ...q, [gift.id]: anterior }));
             showToast(TOAST_MESSAGES[res.error]);
           }
         } catch {
           await espera;
-          setQuantities((q) => ({ ...q, [gift.id]: anterior }));
+          updateQuantities((q) => ({ ...q, [gift.id]: anterior }));
           showToast(TOAST_MESSAGES.generic);
         } finally {
           encerrar();
         }
       })();
     },
-    [isPreview, quantities, router, showToast]
+    [isPreview, router, showToast, updateQuantities]
   );
 
   const isSaving = useCallback((giftId: string) => savingIds.includes(giftId), [savingIds]);
