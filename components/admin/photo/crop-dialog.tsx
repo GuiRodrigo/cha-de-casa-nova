@@ -28,7 +28,7 @@ export function CropDialog({
   const aviso = area ? checkSourceResolution(area.width, target) : null;
 
   // Ao abrir, o foco fica no botão que sumiu ou ficou desativado e volta para o
-  // <body>: as teclas nem chegariam a este subárvore e o Escape não funcionaria
+  // <body>: as teclas nem chegariam a esta subárvore e o Escape não funcionaria
   // até clicar dentro. Focar o próprio diálogo põe o onKeyDown no caminho do
   // foco — e é também o que anuncia o diálogo para o leitor de tela.
   useEffect(() => {
