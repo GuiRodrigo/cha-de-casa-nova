@@ -50,7 +50,13 @@ export function useGiftSelection({
   // `serverSignature` dá ao efeito uma dependência estável por VALOR: o objeto
   // devolvido por `quantitiesOf(sections)` tem identidade nova a cada render,
   // então dependemos da string (JSON.stringify) para só disparar o efeito
-  // quando o conteúdo muda de fato — sem isso, viraria loop de render.
+  // quando o conteúdo muda de fato — sem isso, viraria loop de render. Por
+  // isso o efeito lê de volta com `JSON.parse(serverSignature)` em vez de
+  // chamar `quantitiesOf(sections)` de novo: são a mesma informação (a
+  // assinatura É a serialização dessas quantidades), mas ler `sections`
+  // diretamente no efeito criaria uma dependência oculta nele e reabriria o
+  // mesmo loop de render que a serialização existe para evitar — não troque
+  // um pelo outro achando que é uma simplificação.
   const serverSignature = JSON.stringify(quantitiesOf(sections));
   // `syncTick` força uma nova checagem quando a última operação em voo termina,
   // mesmo que `serverSignature` não tenha mudado desde a última vez que o
@@ -61,7 +67,7 @@ export function useGiftSelection({
   const [syncTick, setSyncTick] = useState(0);
   useEffect(() => {
     if (inFlightRef.current > 0) return;
-    updateQuantities(() => quantitiesOf(sections));
+    updateQuantities(() => JSON.parse(serverSignature) as Record<string, number>);
   }, [serverSignature, syncTick, updateQuantities]);
 
   useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current); }, []);
