@@ -19,7 +19,8 @@
 - Testes ficam em `lib/__tests__/` e usam **imports relativos** (sem `@/`). Rodar com `npm test`.
 - Tokens de tema permitidos: `brand`, `brandsoft`, `softbg`, `ink`, `inkmuted`, `line`, `canvas`, `radius-app`. **Não** usar os tokens shadcn `primary`/`muted`. Classes utilitárias do projeto: `.btn-primary`, `.btn-ghost`, `.btn-back`, `.label-upper`, `.shell`.
 - Celular é o layout de referência e permanece intocado. Mudança visual de desktop **só** via variante `md:`.
-- Todo `<img>` cru precisa de `{/* eslint-disable-next-line @next/next/no-img-element */}` na linha anterior, como o resto do projeto.
+- Todo `<img>` cru precisa de `{/* eslint-disable-next-line @next/next/no-img-element */}` na linha anterior, como o resto do projeto — **exceto** quando o `<img>` está dentro de um `<picture>`, caso em que a regra não dispara e o disable vira comentário morto que o lint acusa.
+- `npm run lint` deve sair sem erros **e sem warnings**.
 - Textos de interface em pt-BR, com acentuação correta.
 - `experimental.serverActions.bodySizeLimit` permanece `"6mb"`. Nenhuma tarefa altera `next.config.ts`.
 - Rodar `npx tsc --noEmit` e `npm test` antes de cada commit.
@@ -574,7 +575,9 @@ export function SitePhoto({
   return (
     <picture className="contents">
       <source media="(min-width: 768px)" srcSet={desktop} />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {/* Sem eslint-disable aqui de propósito: a regra @next/next/no-img-element
+          não dispara para <img> dentro de <picture>, e o disable viraria um
+          comentário morto que o próprio lint acusa. */}
       <img src={mobile} alt="" className={className} />
     </picture>
   );
