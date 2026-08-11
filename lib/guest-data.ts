@@ -91,11 +91,36 @@ export async function getGiftSections(groupId: string): Promise<GiftSection[]> {
   const sections: GiftSection[] = cats.map((c) => ({
     id: c.id,
     title: c.name,
-    icon: null,
+    icon: c.icon,
     gifts: views.filter((v) => v.categoryId === c.id),
   }));
   const known = new Set(cats.map((c) => c.id));
   const rest = views.filter((v) => !v.categoryId || !known.has(v.categoryId));
   if (rest.length) sections.push({ id: null, title: "Outros", icon: null, gifts: rest });
   return sections.filter((s) => s.gifts.length > 0);
+}
+
+export async function getSelectedGifts(
+  groupId: string
+): Promise<{ id: string; name: string; quantity: number }[]> {
+  const { data } = await createAdminClient()
+    .from("gift_selections")
+    .select("quantity, gifts(id, name)")
+    .eq("group_id", groupId);
+  return (data ?? [])
+    .filter((s) => s.gifts)
+    .map((s) => ({ id: s.gifts!.id, name: s.gifts!.name, quantity: s.quantity }));
+}
+
+const PREVIEW_SIZE = 4;
+
+/** Home: mostra o que o convite escolheu; se não escolheu nada, uma amostra do que existe. */
+export async function getGiftPreview(
+  groupId: string
+): Promise<{ chosen: GiftView[]; sample: GiftView[]; total: number }> {
+  const sections = await getGiftSections(groupId);
+  const all = sections.flatMap((s) => s.gifts);
+  const chosen = all.filter((g) => g.myQuantity > 0).slice(0, PREVIEW_SIZE);
+  const sample = chosen.length > 0 ? [] : all.slice(0, PREVIEW_SIZE);
+  return { chosen, sample, total: all.length };
 }
