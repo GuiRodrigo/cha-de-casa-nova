@@ -73,12 +73,19 @@ export function useGiftSelection({
   // piscar de volta para o valor anterior até o payload novo chegar.
   const missedSyncRef = useRef(false);
   useEffect(() => {
+    // No preview, `setGift` nunca grava nada: o servidor sempre devolve zero.
+    // Se este efeito aplicasse essa leitura, apagaria a marcação simulada e a
+    // tela pareceria quebrada para quem está avaliando o site pelo "Ver
+    // site". Por isso a sincronização é pulada por completo em preview — e,
+    // como não existe dado novo do servidor para reaplicar depois, não faz
+    // sentido marcar `missedSyncRef` neste caminho.
+    if (isPreview) return;
     if (inFlightRef.current > 0) {
       missedSyncRef.current = true;
       return;
     }
     updateQuantities(() => JSON.parse(serverSignature) as Record<string, number>);
-  }, [serverSignature, syncTick, updateQuantities]);
+  }, [isPreview, serverSignature, syncTick, updateQuantities]);
 
   useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current); }, []);
 
