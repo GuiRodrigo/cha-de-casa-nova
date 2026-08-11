@@ -190,14 +190,15 @@ export async function saveCategory(formData: FormData): Promise<void> {
   const id = String(formData.get("id") ?? "");
   const name = String(formData.get("name") ?? "").trim();
   if (name) {
+    const icon = String(formData.get("icon") ?? "").trim().slice(0, 4) || null;
     const supabase = createAdminClient();
     if (id) {
-      await supabase.from("gift_categories").update({ name }).eq("id", id);
+      await supabase.from("gift_categories").update({ name, icon }).eq("id", id);
     } else {
       const { data } = await supabase
         .from("gift_categories").select("sort_order").order("sort_order", { ascending: false }).limit(1);
       const nextOrder = (data?.[0]?.sort_order ?? -1) + 1;
-      await supabase.from("gift_categories").insert({ name, sort_order: nextOrder });
+      await supabase.from("gift_categories").insert({ name, icon, sort_order: nextOrder });
     }
   }
   redirect("/admin/presentes");

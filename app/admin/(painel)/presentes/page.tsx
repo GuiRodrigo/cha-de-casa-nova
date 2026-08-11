@@ -44,7 +44,7 @@ export default async function PresentesPage() {
           </ul>
         </section>
       ))}
-      <CategoryManager categories={categories.map((c) => ({ id: c.id, name: c.name }))} />
+      <CategoryManager categories={categories.map((c) => ({ id: c.id, name: c.name, icon: c.icon }))} />
     </main>
   );
 }
