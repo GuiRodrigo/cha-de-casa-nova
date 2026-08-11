@@ -36,7 +36,7 @@ async function encode(canvas: HTMLCanvasElement, mime: string, quality: number):
   const first = await toBlob(canvas, mime, quality);
   if (first && first.type === mime) return first;
   if (mime === "image/png") {
-    if (first) return first;
+    if (first && first.type === mime) return first;
     throw new Error("Não deu para gerar a imagem.");
   }
   const jpeg = await toBlob(canvas, "image/jpeg", quality);
@@ -85,7 +85,10 @@ export async function prepareSource(file: File): Promise<Blob> {
   }
 }
 
-/** Estágio 2, ao confirmar o recorte: gera o arquivo final do slot. */
+/**
+ * Estágio 2, ao confirmar o recorte: gera o arquivo final do slot.
+ * Não revoga `src` — o object URL é do chamador.
+ */
 export async function cropToBlob(src: string, area: CropArea, slot: PhotoSlot): Promise<Blob> {
   const target = CROP_TARGETS[slot];
   const img = await loadImage(src);
