@@ -100,16 +100,58 @@ export async function getGiftSections(groupId: string): Promise<GiftSection[]> {
   return sections.filter((s) => s.gifts.length > 0);
 }
 
+export type SelectedGift = { id: string; name: string; quantity: number };
+
+type SelectedGiftRow = { id: string; name: string; is_active: boolean; sort_order: number };
+type SelectionWithGift = { quantity: number; gifts: SelectedGiftRow | null };
+
+/**
+ * Regra do `incluirInativos` (decidida na revisão final da branch):
+ *
+ * Por padrão as seleções de presente DESATIVADO pelo admin não contam. Sem
+ * isso, `/presenca` (o `giftCount` que decide se o painel de recusa aparece) e
+ * `/confirmacao` mostrariam um item que `/presentes` e a prévia da home
+ * escondem — `getGiftSections` filtra `is_active` e `computeGiftAvailability`
+ * descarta inativo mesmo sendo do próprio convite.
+ *
+ * `/presentes/resumo` é a exceção e passa `incluirInativos`: é a única tela
+ * cujo propósito é EDITAR. Se o item desativado sumisse dali, a seleção ficaria
+ * órfã no banco — ainda contada pelo admin, sem nenhuma forma de o convidado
+ * removê-la (a RPC `unselect_gift` apaga incondicionalmente, então o botão
+ * funciona). Uma tela de edição precisa mostrar tudo o que dá para editar.
+ *
+ * A ordenação é feita aqui, e não no banco, porque o critério vive no embed
+ * (`gifts.sort_order`): sem ela a ordem seria a que o Postgres devolvesse e
+ * poderia mudar entre dois renders da mesma tela. É o mesmo critério de
+ * `getGiftSections` (`sort_order`, depois `name`), com o id como desempate
+ * final para a ordem ser totalmente determinística.
+ */
+export function mapSelectedGifts(
+  rows: SelectionWithGift[],
+  { incluirInativos = false }: { incluirInativos?: boolean } = {}
+): SelectedGift[] {
+  return rows
+    .filter((s): s is { quantity: number; gifts: SelectedGiftRow } =>
+      s.gifts !== null && (incluirInativos || s.gifts.is_active)
+    )
+    .sort(
+      (a, b) =>
+        a.gifts.sort_order - b.gifts.sort_order ||
+        a.gifts.name.localeCompare(b.gifts.name, "pt-BR") ||
+        a.gifts.id.localeCompare(b.gifts.id)
+    )
+    .map((s) => ({ id: s.gifts.id, name: s.gifts.name, quantity: s.quantity }));
+}
+
 export async function getSelectedGifts(
-  groupId: string
-): Promise<{ id: string; name: string; quantity: number }[]> {
+  groupId: string,
+  opts?: { incluirInativos?: boolean }
+): Promise<SelectedGift[]> {
   const { data } = await createAdminClient()
     .from("gift_selections")
-    .select("quantity, gifts(id, name)")
+    .select("quantity, gifts(id, name, is_active, sort_order)")
     .eq("group_id", groupId);
-  return (data ?? [])
-    .filter((s) => s.gifts)
-    .map((s) => ({ id: s.gifts!.id, name: s.gifts!.name, quantity: s.quantity }));
+  return mapSelectedGifts(data ?? [], opts);
 }
 
 const PREVIEW_SIZE = 4;

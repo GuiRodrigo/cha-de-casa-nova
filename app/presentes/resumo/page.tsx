@@ -15,7 +15,9 @@ export default async function ResumoPresentesPage({
   const daConfirmacao = sp.de === "confirmacao";
   const voltarHref = daConfirmacao ? "/presentes?de=confirmacao" : "/presentes";
   const prontoHref = daConfirmacao ? "/confirmacao" : "/convite";
-  const escolhidos = isPreview ? [] : await getSelectedGifts(invite.id);
+  // Única tela que pede `incluirInativos`: é a tela de edição, e o presente
+  // desativado pelo admin precisa continuar removível (ver `getSelectedGifts`).
+  const escolhidos = isPreview ? [] : await getSelectedGifts(invite.id, { incluirInativos: true });
   const settings = await getSettings();
 
   return (
@@ -32,7 +34,9 @@ export default async function ResumoPresentesPage({
           <p className="mt-1.5 text-[13px] leading-relaxed text-inkmuted">
             {escolhidos.length > 0
               ? "Tudo já está salvo. Confira e, se quiser, tire algum da lista."
-              : "Você ainda não escolheu nenhum presente."}
+              : isPreview
+                ? "No modo de visualização os presentes não são guardados — no site real, o que o convidado escolher aparece aqui."
+                : "Você ainda não escolheu nenhum presente."}
           </p>
         </div>
 

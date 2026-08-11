@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { saveAttendance } from "@/app/actions";
+import { saveAttendance, type GiftsOnDecline } from "@/app/actions";
 
 export type Member = { id: string; name: string; confirmed: boolean };
 
@@ -21,7 +21,7 @@ export function AttendanceList({ members, giftCount }: { members: Member[]; gift
       ? `${count} de ${members.length} confirmado${count > 1 ? "s" : ""}`
       : "Se ninguém puder ir, toque no botão abaixo para registrar sua resposta.";
 
-  const salvar = (giftsOnDecline: "manter" | "liberar") =>
+  const salvar = (giftsOnDecline: GiftsOnDecline) =>
     startTransition(() => saveAttendance(selected, giftsOnDecline));
 
   const aoEnviar = () => {
@@ -90,7 +90,10 @@ export function AttendanceList({ members, giftCount }: { members: Member[]; gift
                 type="button"
                 disabled={pending}
                 onClick={() => salvar("liberar")}
-                className="btn-ghost"
+                // Única ação da tela que apaga dados do convidado: sinaliza a
+                // consequência sem competir com "Manter os presentes", que
+                // continua sendo a ação primária.
+                className="btn-ghost border-red-600/40 text-red-600"
               >
                 Liberar para outros convidados
               </button>

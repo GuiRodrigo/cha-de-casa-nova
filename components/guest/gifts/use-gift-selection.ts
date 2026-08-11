@@ -6,10 +6,13 @@ import { setGift } from "@/app/actions";
 import type { GiftSection, GiftView } from "@/lib/gift-types";
 
 /** O salvamento real é rápido demais para ser percebido; sem isso o convidado
- *  não tem certeza de que a escolha foi registrada. */
-const MIN_FEEDBACK_MS = 1000;
+ *  não tem certeza de que a escolha foi registrada.
+ *  Exportado porque o `RemoveGiftButton` do resumo aplica o mesmo piso. */
+export const MIN_FEEDBACK_MS = 1000;
 
-const TOAST_MESSAGES = {
+/** Mensagens por erro de `setGift`. Exportadas para que toda chamada da action
+ *  fale a mesma língua — a grade (toast) e o resumo (aviso no próprio item). */
+export const GIFT_ERROR_MESSAGES = {
   sold_out: "Esse presente acabou de esgotar 😢",
   unavailable: "Esse presente não está mais disponível",
   generic: "Não deu certo. Tente de novo.",
@@ -130,12 +133,12 @@ export function useGiftSelection({
           const [res] = await Promise.all([setGift(gift.id, next), espera]);
           if (!res.ok) {
             updateQuantities((q) => ({ ...q, [gift.id]: anterior }));
-            showToast(TOAST_MESSAGES[res.error]);
+            showToast(GIFT_ERROR_MESSAGES[res.error]);
           }
         } catch {
           await espera;
           updateQuantities((q) => ({ ...q, [gift.id]: anterior }));
-          showToast(TOAST_MESSAGES.generic);
+          showToast(GIFT_ERROR_MESSAGES.generic);
         } finally {
           encerrar();
         }

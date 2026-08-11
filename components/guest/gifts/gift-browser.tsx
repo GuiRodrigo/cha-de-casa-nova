@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { filterGiftSections } from "@/lib/gift-search";
 import type { GiftSection } from "@/lib/gift-types";
+import { normalizeText } from "@/lib/text";
 import { GiftFilters, type CategoryChip } from "./gift-filters";
 import { GiftSectionBlock } from "./gift-section";
 import { SelectionBar } from "./selection-bar";
@@ -38,6 +39,8 @@ export function GiftBrowser({
     () => filterGiftSections(sections, { query, categoryId }),
     [sections, query, categoryId]
   );
+  // Mesma condição que `filterGiftSections` usa para decidir se filtra por nome.
+  const buscando = normalizeText(query).length > 0;
 
   return (
     <div className="flex flex-1 flex-col">
@@ -60,6 +63,7 @@ export function GiftBrowser({
             section={section}
             quantities={quantities}
             isSaving={isSaving}
+            forcarAberta={buscando}
             onToggle={(g) => apply(g, (quantities[g.id] ?? 0) > 0 ? 0 : 1)}
             onChangeQuantity={(g, next) => apply(g, next)}
           />

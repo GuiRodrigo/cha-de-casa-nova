@@ -61,7 +61,11 @@ export default async function ConfirmacaoPage() {
                 ))}
               </div>
             ) : (
-              <div className="mt-1 text-[13px] text-inkmuted">Nenhum por enquanto.</div>
+              <div className="mt-1 text-[13px] leading-relaxed text-inkmuted">
+                {isPreview
+                  ? "No modo de visualização os presentes não são guardados — no site real, o que o convidado escolher aparece aqui."
+                  : "Nenhum por enquanto."}
+              </div>
             )}
             <Link
               href="/presentes?de=confirmacao"

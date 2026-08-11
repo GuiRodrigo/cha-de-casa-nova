@@ -49,12 +49,17 @@ export function GiftPreview({
       </div>
       {!temEscolha && (
         <p className="mt-1 text-[12.5px] leading-relaxed text-inkmuted">
-          São {total} sugestões para a casa nova. Escolha quantas quiser — ou nenhuma.
+          {/* `total` é o que AINDA está disponível, e encolhe conforme os
+              presentes são escolhidos — dizer "disponíveis" evita a leitura de
+              que a lista está diminuindo. */}
+          São {total} sugestões disponíveis para a casa nova. Escolha quantas quiser — ou nenhuma.
         </p>
       )}
       <div className="mt-2.5 grid grid-cols-2 gap-2">
         {mostrando.map((g) => (
-          <MiniTile key={g.id} gift={g} escolhido={temEscolha} />
+          // Deriva do item, não da seção: hoje `mostrando` é homogêneo, mas no
+          // dia em que a prévia misturar escolhidos e sugestões continua certo.
+          <MiniTile key={g.id} gift={g} escolhido={g.myQuantity > 0} />
         ))}
       </div>
       <Link href="/presentes" className="btn-ghost mt-2.5">
