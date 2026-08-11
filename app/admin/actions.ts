@@ -4,9 +4,11 @@ import { compare, hash } from "bcryptjs";
 import { redirect } from "next/navigation";
 import { createAdminSession, destroyAdminSession, isAdminSessionValid } from "@/lib/admin-session";
 import { disablePreview, enablePreview } from "@/lib/preview";
+import { resolveMapsCoords } from "@/lib/maps-resolve";
 import { destroySession } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseConvitePayload, parsePriceToCents, validateGiftLimits, validateImageMeta } from "@/lib/admin-validate";
+import { buildPixPayload, normalizePixKey } from "@/lib/pix";
 import { requireAdmin } from "@/lib/admin-data";
 import { generateSlug } from "@/lib/slug";
 import type { Database } from "@/lib/supabase/types";
@@ -184,19 +186,28 @@ export async function deleteGift(formData: FormData): Promise<void> {
   redirect("/admin/presentes");
 }
 
+// slice(0, n) corta por unidade UTF-16, não por caractere visível: um emoji ZWJ
+// (família, casais) ou com modificador de tom de pele ocupa várias unidades e
+// seria cortado no meio, gravando um símbolo quebrado. Cortamos por grafema.
+function primeirosGrafemas(valor: string, quantidade: number): string {
+  const segmenter = new Intl.Segmenter("pt-BR", { granularity: "grapheme" });
+  return [...segmenter.segment(valor)].slice(0, quantidade).map((s) => s.segment).join("");
+}
+
 export async function saveCategory(formData: FormData): Promise<void> {
   await requireAdmin();
   const id = String(formData.get("id") ?? "");
   const name = String(formData.get("name") ?? "").trim();
   if (name) {
+    const icon = primeirosGrafemas(String(formData.get("icon") ?? "").trim(), 2) || null;
     const supabase = createAdminClient();
     if (id) {
-      await supabase.from("gift_categories").update({ name }).eq("id", id);
+      await supabase.from("gift_categories").update({ name, icon }).eq("id", id);
     } else {
       const { data } = await supabase
         .from("gift_categories").select("sort_order").order("sort_order", { ascending: false }).limit(1);
       const nextOrder = (data?.[0]?.sort_order ?? -1) + 1;
-      await supabase.from("gift_categories").insert({ name, sort_order: nextOrder });
+      await supabase.from("gift_categories").insert({ name, icon, sort_order: nextOrder });
     }
   }
   redirect("/admin/presentes");
@@ -246,22 +257,51 @@ async function deleteStorageImageIfOurs(url: string): Promise<void> {
   }
 }
 
-export type SettingsState = { error: string | null; ok: boolean };
+export type SettingsState = { error: string | null; ok: boolean; warning?: string };
 
 export async function saveEventSettings(_prev: SettingsState, formData: FormData): Promise<SettingsState> {
   await requireAdmin();
   const val = (key: string) => String(formData.get(key) ?? "").trim() || null;
-  const { error } = await createAdminClient()
+  const mapsUrl = val("mapsUrl");
+  const supabase = createAdminClient();
+  const { data: atual } = await supabase
+    .from("settings")
+    .select("maps_url, maps_lat, maps_lng")
+    .eq("id", 1)
+    .maybeSingle();
+  const antigas =
+    atual?.maps_lat != null && atual.maps_lng != null ? { lat: atual.maps_lat, lng: atual.maps_lng } : null;
+  const linkMudou = mapsUrl !== (atual?.maps_url ?? null);
+  // Resolver segue o link curto do Maps e pode levar segundos. Só vale a pena
+  // quando o link mudou — ou quando ele é o mesmo mas não há coordenada
+  // guardada (a tentativa anterior falhou), única forma de o admin recuperar o
+  // pin sem trocar o link. Salvar só o horário com o pin já resolvido é grátis.
+  const precisaResolver = mapsUrl !== null && (linkMudou || antigas === null);
+  const resolvidas = precisaResolver && mapsUrl ? await resolveMapsCoords(mapsUrl) : null;
+  // Link igual ao que já estava e a resolução falhou (Google lento ou fora do ar):
+  // manter a coordenada boa — salvar o horário não pode apagar o pin do mapa.
+  // Link novo ou apagado zera mesmo, para a coordenada nunca contradizer o link.
+  const coords = resolvidas ?? (mapsUrl && !linkMudou ? antigas : null);
+  const { error } = await supabase
     .from("settings")
     .update({
       event_date: val("eventDate"),
       event_time: val("eventTime"),
       address: val("address"),
-      maps_url: val("mapsUrl"),
+      maps_url: mapsUrl,
+      maps_lat: coords?.lat ?? null,
+      maps_lng: coords?.lng ?? null,
       rsvp_deadline: val("rsvpDeadline"),
     })
     .eq("id", 1);
   if (error) return { error: "Não deu certo salvar. Tente de novo.", ok: false };
+  if (mapsUrl && !coords) {
+    return {
+      error: null,
+      ok: true,
+      warning: "Salvamos o link, mas não localizamos o ponto no mapa. O site vai mostrar o endereço.",
+    };
+  }
   return { error: null, ok: true };
 }
 
@@ -277,6 +317,7 @@ export async function saveSiteTexts(_prev: SettingsState, formData: FormData): P
     welcome_text: val("welcomeText"),
     message: val("message"),
     gift_gate_message: val("giftGateMessage"),
+    pix_message: val("pixMessage"),
   };
   const { error } = await supabase.from("settings").update({ site_texts: merged }).eq("id", 1);
   if (error) return { error: "Não deu certo salvar. Tente de novo.", ok: false };
@@ -338,4 +379,60 @@ export async function stopGuestPreview(): Promise<void> {
   await requireAdmin();
   await disablePreview();
   redirect("/admin/resumo");
+}
+
+const TIPOS_DE_CHAVE = ["cpf", "cnpj", "celular", "email", "aleatoria"];
+
+export async function savePixSettings(_prev: SettingsState, formData: FormData): Promise<SettingsState> {
+  await requireAdmin();
+  const val = (key: string) => String(formData.get(key) ?? "").trim();
+  const pixKey = val("pixKey");
+  const pixKeyType = val("pixKeyType");
+  const ownerName = val("pixOwnerName");
+  const city = val("pixCity");
+
+  if (pixKey && (!ownerName || !city)) {
+    return {
+      error: "Para gerar o QR Code, preencha também o nome do recebedor e a cidade.",
+      ok: false,
+    };
+  }
+  if (pixKeyType && !TIPOS_DE_CHAVE.includes(pixKeyType)) {
+    return { error: "Tipo de chave inválido.", ok: false };
+  }
+
+  // Gravamos a chave já normalizada: o convidado copia a forma que os bancos
+  // aceitam, não a que o admin digitou com máscara.
+  let chave = pixKey;
+  if (pixKey) {
+    // Sem o tipo não dá para conferir o formato: uma chave com máscara passaria
+    // batido e viraria um QR que o banco do convidado recusa.
+    if (!pixKeyType) {
+      return { error: "Escolha o tipo da chave para conferirmos o formato.", ok: false };
+    }
+    const normalizada = normalizePixKey(pixKey, pixKeyType);
+    if (!normalizada.ok) return { error: normalizada.error, ok: false };
+    chave = normalizada.key;
+    // Nome e cidade não vazios ainda não garantem QR: `sanitizePixText` derruba
+    // acento e pontuação e pode sobrar string vazia — aí o QR sumiria calado.
+    if (!buildPixPayload({ key: chave, name: ownerName, city })) {
+      return {
+        error:
+          "O nome do recebedor e a cidade precisam ter letras ou números — o padrão do QR Code não aceita só símbolos.",
+        ok: false,
+      };
+    }
+  }
+
+  const { error } = await createAdminClient()
+    .from("settings")
+    .update({
+      pix_key: chave || null,
+      pix_key_type: chave ? pixKeyType || null : null,
+      pix_owner_name: chave ? ownerName : null,
+      pix_city: chave ? city : null,
+    })
+    .eq("id", 1);
+  if (error) return { error: "Não deu certo salvar. Tente de novo.", ok: false };
+  return { error: null, ok: true };
 }

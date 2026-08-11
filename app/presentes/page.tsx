@@ -1,18 +1,21 @@
 import Link from "next/link";
-import { GiftGrid } from "@/components/guest/gift-grid";
+import { GiftBrowser } from "@/components/guest/gifts/gift-browser";
+import { PixCard } from "@/components/guest/pix-card";
 import { PreviewBanner } from "@/components/guest/preview-banner";
-import { getGiftSections, requireInvite } from "@/lib/guest-data";
+import { getGiftSections, getSettings, requireInvite } from "@/lib/guest-data";
 
 export default async function PresentesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ fluxo?: string; de?: string }>;
+  searchParams: Promise<{ de?: string }>;
 }) {
-  const { invite } = await requireInvite("presentes");
+  const { invite, isPreview } = await requireInvite("presentes");
   const sp = await searchParams;
-  const inFlow = sp.fluxo === "1";
-  const backHref = inFlow ? "/presenca" : sp.de === "confirmacao" ? "/confirmacao" : "/convite";
+  const daConfirmacao = sp.de === "confirmacao";
+  const backHref = daConfirmacao ? "/confirmacao" : "/convite";
+  const concludeHref = daConfirmacao ? "/presentes/resumo?de=confirmacao" : "/presentes/resumo";
   const sections = await getGiftSections(invite.id);
+  const settings = await getSettings();
 
   return (
     <main className="shell flex flex-1 flex-col px-5 pt-14">
@@ -21,8 +24,9 @@ export default async function PresentesPage({
         <Link href={backHref} className="btn-back">← Voltar</Link>
         <h1 className="mt-5 font-display text-[28px] font-semibold text-ink">Lista de presentes</h1>
         <p className="mt-1 text-[13.5px] leading-relaxed text-inkmuted">
-          Escolha quantos quiser — ou nenhum. Fique totalmente à vontade.
+          Toque para escolher. Dá para mudar de ideia quando quiser.
         </p>
+        <PixCard settings={settings} />
         <div className="mt-4 flex items-center justify-between gap-3 rounded-app border-[1.5px] border-line bg-white px-4 py-3">
           <span className="text-[12.5px] font-bold leading-snug text-inkmuted">
             Preferência de cores dos noivos
@@ -35,15 +39,13 @@ export default async function PresentesPage({
         </div>
       </div>
       {sections.length > 0 ? (
-        <GiftGrid sections={sections} showContinue={inFlow} />
+        <GiftBrowser sections={sections} isPreview={isPreview} concludeHref={concludeHref} />
       ) : (
         <div className="mt-10 flex flex-col gap-6 px-1">
           <p className="text-center text-sm text-inkmuted">
-            A lista de presentes está vazia por enquanto — sua presença já é o presente.
+            A lista de presentes está vazia por enquanto.
           </p>
-          <Link href={inFlow ? "/confirmacao" : backHref} className="btn-ghost">
-            {inFlow ? "Continuar" : "← Voltar"}
-          </Link>
+          <Link href={backHref} className="btn-ghost">← Voltar</Link>
         </div>
       )}
     </main>

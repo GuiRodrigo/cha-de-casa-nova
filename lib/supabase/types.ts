@@ -17,18 +17,21 @@ export type Database = {
       gift_categories: {
         Row: {
           created_at: string
+          icon: string | null
           id: string
           name: string
           sort_order: number
         }
         Insert: {
           created_at?: string
+          icon?: string | null
           id?: string
           name: string
           sort_order?: number
         }
         Update: {
           created_at?: string
+          icon?: string | null
           id?: string
           name?: string
           sort_order?: number
@@ -202,7 +205,13 @@ export type Database = {
           hero_image_url: string | null
           home_image_url: string | null
           id: number
+          maps_lat: number | null
+          maps_lng: number | null
           maps_url: string | null
+          pix_city: string | null
+          pix_key: string | null
+          pix_key_type: string | null
+          pix_owner_name: string | null
           rsvp_deadline: string | null
           site_texts: Json
           updated_at: string
@@ -216,7 +225,13 @@ export type Database = {
           hero_image_url?: string | null
           home_image_url?: string | null
           id?: number
+          maps_lat?: number | null
+          maps_lng?: number | null
           maps_url?: string | null
+          pix_city?: string | null
+          pix_key?: string | null
+          pix_key_type?: string | null
+          pix_owner_name?: string | null
           rsvp_deadline?: string | null
           site_texts?: Json
           updated_at?: string
@@ -230,7 +245,13 @@ export type Database = {
           hero_image_url?: string | null
           home_image_url?: string | null
           id?: number
+          maps_lat?: number | null
+          maps_lng?: number | null
           maps_url?: string | null
+          pix_city?: string | null
+          pix_key?: string | null
+          pix_key_type?: string | null
+          pix_owner_name?: string | null
           rsvp_deadline?: string | null
           site_texts?: Json
           updated_at?: string

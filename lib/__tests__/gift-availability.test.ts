@@ -55,4 +55,13 @@ describe("computeGiftAvailability", () => {
     );
     expect(v).toHaveLength(0);
   });
+  it("presente sem categoria conhecida continua visível", () => {
+    const v = computeGiftAvailability(
+      [gift({ category_id: "categoria-que-sumiu" })],
+      [],
+      MY_INVITE
+    );
+    expect(v).toHaveLength(1);
+    expect(v[0].categoryId).toBe("categoria-que-sumiu");
+  });
 });
