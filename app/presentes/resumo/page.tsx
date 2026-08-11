@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { RemoveGiftButton } from "@/components/guest/gifts/remove-gift-button";
 import { PreviewBanner } from "@/components/guest/preview-banner";
+import { SwitchInvite } from "@/components/guest/switch-invite";
 import { getSelectedGifts, requireInvite } from "@/lib/guest-data";
 
 export default async function ResumoPresentesPage({
@@ -54,6 +55,10 @@ export default async function ResumoPresentesPage({
             {escolhidos.length > 0 ? "← Voltar e escolher mais" : "← Ver a lista de presentes"}
           </Link>
           <Link href={prontoHref} className="btn-primary">Está tudo certo</Link>
+        </div>
+
+        <div className="mt-auto pt-8 text-center">
+          <SwitchInvite variant="link" />
         </div>
       </main>
     </>

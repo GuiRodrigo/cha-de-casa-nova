@@ -2,11 +2,14 @@ import Link from "next/link";
 import { FixedCta } from "@/components/guest/fixed-cta";
 import { PreviewBanner } from "@/components/guest/preview-banner";
 import { InfoCard } from "@/components/guest/info-card";
-import { getSettings, requireInvite, siteText } from "@/lib/guest-data";
+import { GiftPreview } from "@/components/guest/gift-preview";
+import { SwitchInvite } from "@/components/guest/switch-invite";
+import { getGiftPreview, getSettings, requireInvite, siteText } from "@/lib/guest-data";
 
 export default async function ConvitePage() {
   const { invite, members } = await requireInvite();
   const settings = await getSettings();
+  const giftPreview = await getGiftPreview(invite.id);
   const couple = siteText(settings, "couple_names");
   const welcome = siteText(settings, "welcome_text");
   const message = siteText(settings, "message");
@@ -15,9 +18,14 @@ export default async function ConvitePage() {
   return (
     <main className="flex flex-1 flex-col pb-2">
       <PreviewBanner />
-      <div className="shell px-6 pt-14">
-        <div className="text-[13px] text-inkmuted">Olá,</div>
-        <h1 className="font-display text-[28px] font-semibold leading-[1.1] text-ink">{invite.name}</h1>
+      <div className="shell flex items-start gap-3 px-6 pt-14">
+        <div className="min-w-0">
+          <div className="text-[13px] text-inkmuted">Olá,</div>
+          <h1 className="font-display text-[28px] font-semibold leading-[1.1] text-ink">{invite.name}</h1>
+        </div>
+        <div className="ml-auto pt-1">
+          <SwitchInvite />
+        </div>
       </div>
       {settings?.home_image_url && (
         <div className="shell px-5 pt-4 md:max-w-none md:px-0 md:pt-2">
@@ -40,6 +48,9 @@ export default async function ConvitePage() {
           <InfoCard settings={settings} />
         </div>
       )}
+      <div className="shell px-6">
+        <GiftPreview {...giftPreview} />
+      </div>
       {message && (
         <div className="shell px-8 pt-8 text-center">
           <div className="mx-auto h-px w-[30px] bg-line" />
@@ -50,12 +61,9 @@ export default async function ConvitePage() {
         </div>
       )}
       <FixedCta>
-        <div className="flex flex-col gap-2.5">
-          <Link href="/presenca" className="btn-primary">
-            {answered ? "Rever minha resposta" : "Confirmar presença"}
-          </Link>
-          <Link href="/presentes" className="btn-ghost">Ver lista de presentes</Link>
-        </div>
+        <Link href="/presenca" className="btn-primary">
+          {answered ? "Rever minha resposta" : "Confirmar presença"}
+        </Link>
       </FixedCta>
     </main>
   );
