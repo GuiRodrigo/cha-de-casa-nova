@@ -201,8 +201,15 @@ export type Database = {
           admin_password_hash: string | null
           event_date: string | null
           event_time: string | null
+          favicon_source_url: string | null
           favicon_url: string | null
+          hero_image_mobile_source_url: string | null
+          hero_image_mobile_url: string | null
+          hero_image_source_url: string | null
           hero_image_url: string | null
+          home_image_mobile_source_url: string | null
+          home_image_mobile_url: string | null
+          home_image_source_url: string | null
           home_image_url: string | null
           id: number
           maps_lat: number | null
@@ -221,8 +228,15 @@ export type Database = {
           admin_password_hash?: string | null
           event_date?: string | null
           event_time?: string | null
+          favicon_source_url?: string | null
           favicon_url?: string | null
+          hero_image_mobile_source_url?: string | null
+          hero_image_mobile_url?: string | null
+          hero_image_source_url?: string | null
           hero_image_url?: string | null
+          home_image_mobile_source_url?: string | null
+          home_image_mobile_url?: string | null
+          home_image_source_url?: string | null
           home_image_url?: string | null
           id?: number
           maps_lat?: number | null
@@ -241,8 +255,15 @@ export type Database = {
           admin_password_hash?: string | null
           event_date?: string | null
           event_time?: string | null
+          favicon_source_url?: string | null
           favicon_url?: string | null
+          hero_image_mobile_source_url?: string | null
+          hero_image_mobile_url?: string | null
+          hero_image_source_url?: string | null
           hero_image_url?: string | null
+          home_image_mobile_source_url?: string | null
+          home_image_mobile_url?: string | null
+          home_image_source_url?: string | null
           home_image_url?: string | null
           id?: number
           maps_lat?: number | null

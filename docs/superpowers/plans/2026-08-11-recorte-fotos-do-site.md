@@ -19,7 +19,8 @@
 - Testes ficam em `lib/__tests__/` e usam **imports relativos** (sem `@/`). Rodar com `npm test`.
 - Tokens de tema permitidos: `brand`, `brandsoft`, `softbg`, `ink`, `inkmuted`, `line`, `canvas`, `radius-app`. **Não** usar os tokens shadcn `primary`/`muted`. Classes utilitárias do projeto: `.btn-primary`, `.btn-ghost`, `.btn-back`, `.label-upper`, `.shell`.
 - Celular é o layout de referência e permanece intocado. Mudança visual de desktop **só** via variante `md:`.
-- Todo `<img>` cru precisa de `{/* eslint-disable-next-line @next/next/no-img-element */}` na linha anterior, como o resto do projeto.
+- Todo `<img>` cru precisa de `{/* eslint-disable-next-line @next/next/no-img-element */}` na linha anterior, como o resto do projeto — **exceto** quando o `<img>` está dentro de um `<picture>`, caso em que a regra não dispara e o disable vira comentário morto que o lint acusa.
+- `npm run lint` deve sair sem erros **e sem warnings**.
 - Textos de interface em pt-BR, com acentuação correta.
 - `experimental.serverActions.bodySizeLimit` permanece `"6mb"`. Nenhuma tarefa altera `next.config.ts`.
 - Rodar `npx tsc --noEmit` e `npm test` antes de cada commit.
@@ -158,12 +159,26 @@ describe("computeOutputSize", () => {
     expect(computeOutputSize(1500, 300, t)).toEqual({ width: 900, height: 300 });
   });
 
-  it("devolve a proporção do alvo em qualquer entrada", () => {
+  it("deriva a altura da largura pelo alvo, arredondando para o inteiro mais próximo", () => {
+    // Invariante universal: vale em qualquer tamanho, inclusive nos minúsculos,
+    // onde o inteiro simplesmente não consegue representar a proporção exata.
     for (const slot of SLOTS) {
       const t = CROP_TARGETS[slot];
       for (const [w, h] of [[137, 91], [999, 333], [4001, 3000], [12, 9]]) {
         const out = computeOutputSize(w, h, t);
-        expect(Math.abs(out.width / out.height - t.aspect), `${slot} ${w}x${h}`).toBeLessThan(0.02);
+        expect(Math.abs(out.height - out.width / t.aspect), `${slot} ${w}x${h}`).toBeLessThanOrEqual(0.5);
+      }
+    }
+  });
+
+  it("fica a menos de 1% da proporção do alvo em tamanhos reais de foto", () => {
+    // Só aqui a proporção visível importa: recorte de verdade tem centenas de pixels.
+    for (const slot of SLOTS) {
+      const t = CROP_TARGETS[slot];
+      for (const [w, h] of [[1200, 900], [999, 333], [4001, 3000]]) {
+        const out = computeOutputSize(w, h, t);
+        const erroRelativo = Math.abs(out.width / out.height - t.aspect) / t.aspect;
+        expect(erroRelativo, `${slot} ${w}x${h}`).toBeLessThan(0.01);
       }
     }
   });
@@ -355,7 +370,7 @@ export function checkSourceResolution(cropWidth: number, target: PhotoTarget): s
 - [ ] **Step 4: Rodar os testes e confirmar que passam**
 
 Run: `npx vitest run lib/__tests__/image-crop.test.ts`
-Expected: PASS, 15 testes.
+Expected: PASS, 17 testes.
 
 Run: `npx tsc --noEmit`
 Expected: sem erros.
@@ -506,7 +521,7 @@ export const PHOTO_GROUPS: { title: string; mobile: PhotoSlot; desktop: PhotoSlo
 - [ ] **Step 4: Rodar os testes e confirmar que passam**
 
 Run: `npx vitest run lib/__tests__/site-photos.test.ts`
-Expected: PASS, 9 testes.
+Expected: PASS, 10 testes.
 
 Run: `npx tsc --noEmit`
 Expected: sem erros.
@@ -560,7 +575,9 @@ export function SitePhoto({
   return (
     <picture className="contents">
       <source media="(min-width: 768px)" srcSet={desktop} />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {/* Sem eslint-disable aqui de propósito: a regra @next/next/no-img-element
+          não dispara para <img> dentro de <picture>, e o disable viraria um
+          comentário morto que o próprio lint acusa. */}
       <img src={mobile} alt="" className={className} />
     </picture>
   );
@@ -807,12 +824,21 @@ export function CropDialog({
     if (!area) return;
     setBusy(true);
     setError(null);
+    let blob: Blob;
     try {
-      onConfirm(await cropToBlob(src, area, slot));
+      blob = await cropToBlob(src, area, slot);
     } catch {
       setError("Não deu para gerar a imagem. Tente outra foto.");
+      return;
+    } finally {
+      // Sempre libera o botão: se o pai não desmontar o diálogo na hora,
+      // deixá-lo em "Gerando…" travaria também o Cancelar. Em React 19,
+      // atualizar estado depois de desmontar é no-op.
       setBusy(false);
     }
+    // Fora do try de propósito: um erro do pai não é falha de geração da
+    // imagem, e diagnosticá-lo assim descartaria um recorte que deu certo.
+    onConfirm(blob);
   }
 
   return (
@@ -909,7 +935,7 @@ git commit -m "feat(admin): editor de recorte com react-easy-crop e export por c
   - `lib/storage-path.ts`: `const BUCKET_URL_MARKER: string`, `function storagePathFromUrl(url: string): string | null`
   - `app/admin/actions.ts`: `async function saveSitePhotoVariant(prev: SettingsState, formData: FormData): Promise<SettingsState>` — campos do FormData: `slot`, `url`, e opcionalmente `sourceUrl`
   - `app/admin/actions.ts`: `async function copySitePhotoSource(prev: UploadState, formData: FormData): Promise<UploadState>` — campo do FormData: `from`
-  - `saveSitePhoto` deixa de existir.
+  - `saveSitePhoto` continua existindo e intocada nesta tarefa; a Task 7 a apaga ao reescrever o formulário que a consome. É o que mantém a árvore compilando em todo commit.
 
 - [ ] **Step 1: Escrever o teste que falha**
 
@@ -988,9 +1014,9 @@ import { storagePathFromUrl } from "@/lib/storage-path";
 Run: `npx vitest run lib/__tests__/storage-path.test.ts`
 Expected: PASS, 4 testes.
 
-- [ ] **Step 5: Substituir `saveSitePhoto` por `saveSitePhotoVariant`**
+- [ ] **Step 5: Acrescentar `saveSitePhotoVariant` e `copySitePhotoSource`**
 
-Em `app/admin/actions.ts`, apagar a função `saveSitePhoto` inteira (linhas 327-349) e pôr no lugar:
+Em `app/admin/actions.ts`, **deixar a função `saveSitePhoto` existente intacta** e acrescentar logo depois dela:
 
 ```ts
 /**
@@ -1025,8 +1051,14 @@ export async function saveSitePhotoVariant(
     .eq("id", 1);
   if (error) return { error: "Não deu certo salvar. Tente de novo.", ok: false };
 
-  if (previousUrl && previousUrl !== url) await deleteStorageImageIfOurs(previousUrl);
-  if (sourceUrl !== undefined && previousSource && previousSource !== sourceUrl) {
+  // A limpeza compara cada coluna com o valor novo das DUAS colunas do slot.
+  // Sem isso, um slot que tenha url e source apontando para o mesmo objeto
+  // (chamada legal, nada rejeita) perderia o original na gravação seguinte.
+  const nextSource = sourceUrl === undefined ? previousSource : sourceUrl;
+  if (previousUrl && previousUrl !== url && previousUrl !== nextSource) {
+    await deleteStorageImageIfOurs(previousUrl);
+  }
+  if (sourceUrl !== undefined && previousSource && previousSource !== sourceUrl && previousSource !== url) {
     await deleteStorageImageIfOurs(previousSource);
   }
   return { error: null, ok: true };
@@ -1053,7 +1085,10 @@ export async function copySitePhotoSource(
   const fromPath = storagePathFromUrl(source);
   if (!fromPath) return { error: "Essa foto não pode ser copiada.", url: null };
 
-  const ext = fromPath.split(".").pop() || "webp";
+  // Derivar do último segmento: `split(".").pop()` num caminho sem ponto
+  // devolve o caminho inteiro, e o destino viraria uma subpasta acidental.
+  const name = fromPath.split("/").pop() ?? "";
+  const ext = name.includes(".") ? name.split(".").pop()! : "webp";
   const toPath = `uploads/${crypto.randomUUID()}.${ext}`;
   const { error } = await supabase.storage.from("images").copy(fromPath, toPath);
   if (error) return { error: "Não deu para copiar a foto. Tente de novo.", url: null };
@@ -1068,7 +1103,10 @@ export async function copySitePhotoSource(
 - [ ] **Step 6: Verificar**
 
 Run: `npx tsc --noEmit`
-Expected: um erro em `components/admin/site-photo-form.tsx`, que ainda importa `saveSitePhoto`. Esperado — a Task 7 reescreve esse arquivo. Nenhum outro erro.
+Expected: sem erros. `saveSitePhoto` segue no arquivo e o formulário antigo continua compilando; as funções novas ainda não têm consumidor, o que é esperado até a Task 7.
+
+Run: `npm run lint`
+Expected: sem erros.
 
 Run: `npm test`
 Expected: todas as suítes passam.
@@ -1089,6 +1127,7 @@ git commit -m "feat(admin): grava variantes de foto por slot e copia o original 
 - Create: `components/admin/photo/photo-slot-editor.tsx`
 - Modify: `components/admin/site-photo-form.tsx` (reescrito por inteiro)
 - Modify: `app/admin/(painel)/evento/page.tsx:36-38`
+- Modify: `app/admin/actions.ts` (apagar `saveSitePhoto`, agora sem consumidor)
 
 **Interfaces:**
 - Consumes: `CropDialog` e `prepareSource`/`blobToFile` da Task 5; `saveSitePhotoVariant`, `copySitePhotoSource`, `uploadImage` da Task 6; `CROP_TARGETS`, `PhotoSlot` da Task 2; `PHOTO_GROUPS`, `SLOT_COLUMNS` da Task 3.
@@ -1289,18 +1328,24 @@ export function PhotoSlotEditor({
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          disabled={Boolean(busy)}
+          disabled={Boolean(busy) || Boolean(editing)}
           onClick={() => fileInput.current?.click()}
-          className="rounded-app bg-brand px-4 py-2 text-sm font-bold text-white disabled:opacity-40"
+          className="rounded-app bg-brand px-4 py-3 text-sm font-bold text-white disabled:opacity-40"
         >
           {url ? "Trocar foto" : "Escolher foto"}
         </button>
         {sourceUrl && (
           <button
             type="button"
-            disabled={Boolean(busy)}
-            onClick={() => setEditing(sourceUrl)}
-            className="rounded-app border-[1.5px] border-line px-4 py-2 text-sm font-bold text-ink disabled:opacity-40"
+            disabled={Boolean(busy) || Boolean(editing)}
+            onClick={() => {
+              // Reenquadrar também é início de interação: sem limpar, um erro
+              // anterior fica na tela junto do "Salvo ✓" da gravação seguinte.
+              setError(null);
+              setOk(false);
+              setEditing(sourceUrl);
+            }}
+            className="rounded-app border-[1.5px] border-line px-4 py-3 text-sm font-bold text-ink disabled:opacity-40"
           >
             Reenquadrar
           </button>
@@ -1308,9 +1353,9 @@ export function PhotoSlotEditor({
         {copyFrom && (
           <button
             type="button"
-            disabled={Boolean(busy)}
+            disabled={Boolean(busy) || Boolean(editing)}
             onClick={() => void usarMesmaFoto()}
-            className="rounded-app border-[1.5px] border-line px-4 py-2 text-sm font-bold text-ink disabled:opacity-40"
+            className="rounded-app border-[1.5px] border-line px-4 py-3 text-sm font-bold text-ink disabled:opacity-40"
           >
             Usar a mesma foto do {copyFrom.label}
           </button>
@@ -1437,7 +1482,14 @@ Se o TypeScript reclamar do acesso indexado a `settings`, envolva cada leitura c
 url: (settings?.[SLOT_COLUMNS[group.mobile].url] as string | null) ?? null,
 ```
 
-- [ ] **Step 5: Verificar**
+- [ ] **Step 5: Apagar a action antiga**
+
+Com o formulário reescrito, `saveSitePhoto` não tem mais consumidor. Apagar a função inteira de `app/admin/actions.ts` (ela começa em `export async function saveSitePhoto(`).
+
+Run: `rg -n "saveSitePhoto\b" app components`
+Expected: nenhuma linha. Apenas `saveSitePhotoVariant` deve aparecer, com `rg -n "saveSitePhotoVariant" app components`.
+
+- [ ] **Step 6: Verificar**
 
 Run: `npx tsc --noEmit`
 Expected: sem erros. Se ainda houver referência a `saveSitePhoto` ou `SitePhotoForm`, corrigir.
@@ -1461,10 +1513,10 @@ Verificação manual em `npm run dev`, entrando em `/admin` → aba do evento:
 6. Escolher um arquivo acima de 5 MB: aparece "A imagem pode ter no máximo 5 MB." e nada sobe.
 7. Conferir que o campo "…ou cole uma URL de imagem" não existe mais nas fotos do site (ele continua em `/admin` → presentes, intocado).
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 7: Commit**
 
 ```bash
-git add components/admin/photo/preview-frames.tsx components/admin/photo/photo-slot-editor.tsx components/admin/site-photo-form.tsx "app/admin/(painel)/evento/page.tsx"
+git add components/admin/photo/preview-frames.tsx components/admin/photo/photo-slot-editor.tsx components/admin/site-photo-form.tsx "app/admin/(painel)/evento/page.tsx" app/admin/actions.ts
 git commit -m "feat(admin): dois slots de foto por tela com recorte, preview e reenquadramento"
 ```
 
@@ -1484,7 +1536,7 @@ git commit -m "feat(admin): dois slots de foto por tela com recorte, preview e r
 Em `CLAUDE.md`, logo após o parágrafo que começa com **"PIX e mapa vivem em `settings`."**, inserir:
 
 ```markdown
-**Fotos do site têm duas variantes por tela.** Cada foto (capa, foto da home, favicon) é um conjunto de *slots* declarados em `lib/image-crop.ts` (`CROP_TARGETS`: proporção, tamanho de saída, formato e molduras de preview) e mapeados para colunas de `settings` em `lib/site-photos.ts` (`SLOT_COLUMNS`). Cada slot é dono exclusivo de duas colunas — o recorte exibido e o original que o gerou — e por isso `deleteStorageImageIfOurs` pode apagar o arquivo antigo sem risco; "usar a mesma foto do outro slot" faz `storage.copy()` de verdade, nunca compartilha URL. O admin recorta no cliente (`components/admin/photo/`: `react-easy-crop` só para o gesto, `crop-to-blob.ts` gera o arquivo em dois estágios — reduz o original para 2400px ao escolher, recorta e codifica WebP ao confirmar), então nada grande trafega e o `bodySizeLimit` de 6mb sobra. O site lê pelo `<SitePhoto>` (`components/site-photo.tsx`), um `<picture>` que troca em 768px — o mesmo ponto do `md:`; enquanto uma variante estiver vazia, a outra serve as duas telas (`pickPhotoSources`). As fotos do site não aceitam URL colada: sem CORS não há recorte nem preview.
+**Fotos do site têm duas variantes por tela.** A capa e a foto da home são pares de *slots* (celular e desktop); o favicon é um slot único, quadrado. Todos declarados em `lib/image-crop.ts` (`CROP_TARGETS`: proporção, tamanho de saída, formato e molduras de preview) e mapeados para colunas de `settings` em `lib/site-photos.ts` (`SLOT_COLUMNS`). Cada slot é dono exclusivo de duas colunas — o recorte exibido e o original que o gerou — e por isso `deleteStorageImageIfOurs` pode apagar o arquivo antigo sem risco; "usar a mesma foto do outro slot" faz `storage.copy()` de verdade, nunca compartilha URL. O admin recorta no cliente (`components/admin/photo/`: `react-easy-crop` só para o gesto, `crop-to-blob.ts` gera o arquivo em dois estágios — reduz o original para 2400px ao escolher, recorta e codifica no formato do slot ao confirmar — WebP, menos o favicon, que sai em PNG), então nada grande trafega e o `bodySizeLimit` de 6mb sobra. O site lê pelo `<SitePhoto>` (`components/site-photo.tsx`), um `<picture>` que troca em 768px — o mesmo ponto do `md:`; enquanto uma variante estiver vazia, a outra serve as duas telas (`pickPhotoSources`). As fotos do site não aceitam URL colada: sem CORS não há recorte nem preview.
 ```
 
 - [ ] **Step 2: Verificar**

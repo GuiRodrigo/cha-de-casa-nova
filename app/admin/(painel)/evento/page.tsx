@@ -1,9 +1,10 @@
 import { EventSettingsForm } from "@/components/admin/event-settings-form";
 import { PasswordForm } from "@/components/admin/password-form";
 import { PixSettingsForm } from "@/components/admin/pix-settings-form";
-import { SitePhotoForm } from "@/components/admin/site-photo-form";
+import { SiteFaviconForm, SitePhotoGroup } from "@/components/admin/site-photo-form";
 import { requireAdmin } from "@/lib/admin-data";
 import { getSettings, siteText } from "@/lib/guest-data";
+import { PHOTO_GROUPS, SLOT_COLUMNS } from "@/lib/site-photos";
 
 export default async function EventoPage() {
   await requireAdmin();
@@ -33,9 +34,30 @@ export default async function EventoPage() {
           pixCity: settings?.pix_city ?? "",
         }}
       />
-      <SitePhotoForm field="hero_image_url" label="Foto da capa" currentUrl={settings?.hero_image_url ?? null} />
-      <SitePhotoForm field="home_image_url" label="Foto da home" currentUrl={settings?.home_image_url ?? null} />
-      <SitePhotoForm field="favicon_url" label="Favicon" currentUrl={settings?.favicon_url ?? null} />
+      {PHOTO_GROUPS.map((group) => (
+        <SitePhotoGroup
+          key={group.title}
+          title={group.title}
+          mobile={group.mobile}
+          desktop={group.desktop}
+          data={{
+            [group.mobile]: {
+              url: (settings?.[SLOT_COLUMNS[group.mobile].url] as string | null) ?? null,
+              sourceUrl: (settings?.[SLOT_COLUMNS[group.mobile].source] as string | null) ?? null,
+            },
+            [group.desktop]: {
+              url: (settings?.[SLOT_COLUMNS[group.desktop].url] as string | null) ?? null,
+              sourceUrl: (settings?.[SLOT_COLUMNS[group.desktop].source] as string | null) ?? null,
+            },
+          }}
+        />
+      ))}
+      <SiteFaviconForm
+        data={{
+          url: settings?.favicon_url ?? null,
+          sourceUrl: settings?.favicon_source_url ?? null,
+        }}
+      />
       <PasswordForm />
     </main>
   );

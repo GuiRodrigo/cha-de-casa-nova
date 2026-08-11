@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { InviteSearch } from "@/components/guest/invite-search";
 import { PreviewBanner } from "@/components/guest/preview-banner";
+import { SitePhoto } from "@/components/site-photo";
 import { formatDateUpper } from "@/lib/format";
 import { getSettings, siteText } from "@/lib/guest-data";
 import { resolveDestino } from "@/lib/invite-search";
@@ -25,19 +26,17 @@ export default async function EntradaPage({
   const settings = await getSettings();
   const couple = siteText(settings, "couple_names");
   const [nameA, nameB] = (couple ?? "").split("&").map((s) => s.trim());
-  const hasHero = Boolean(settings?.hero_image_url);
+  const hasHero = Boolean(settings?.hero_image_url || settings?.hero_image_mobile_url);
 
   return (
     <main className="flex flex-1 flex-col">
       <PreviewBanner />
       <div className="relative h-[45dvh] min-h-[300px] shrink-0 bg-softbg">
-        {settings?.hero_image_url && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={settings.hero_image_url} alt=""
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-        )}
+        <SitePhoto
+          mobileUrl={settings?.hero_image_mobile_url ?? null}
+          desktopUrl={settings?.hero_image_url ?? null}
+          className="absolute inset-0 h-full w-full object-cover"
+        />
         {hasHero && (
           <div className="absolute inset-0 bg-gradient-to-b from-black/5 via-black/5 to-black/60" />
         )}
