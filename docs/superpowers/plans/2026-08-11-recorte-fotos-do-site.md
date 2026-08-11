@@ -158,12 +158,26 @@ describe("computeOutputSize", () => {
     expect(computeOutputSize(1500, 300, t)).toEqual({ width: 900, height: 300 });
   });
 
-  it("devolve a proporção do alvo em qualquer entrada", () => {
+  it("deriva a altura da largura pelo alvo, arredondando para o inteiro mais próximo", () => {
+    // Invariante universal: vale em qualquer tamanho, inclusive nos minúsculos,
+    // onde o inteiro simplesmente não consegue representar a proporção exata.
     for (const slot of SLOTS) {
       const t = CROP_TARGETS[slot];
       for (const [w, h] of [[137, 91], [999, 333], [4001, 3000], [12, 9]]) {
         const out = computeOutputSize(w, h, t);
-        expect(Math.abs(out.width / out.height - t.aspect), `${slot} ${w}x${h}`).toBeLessThan(0.02);
+        expect(Math.abs(out.height - out.width / t.aspect), `${slot} ${w}x${h}`).toBeLessThanOrEqual(0.5);
+      }
+    }
+  });
+
+  it("fica a menos de 1% da proporção do alvo em tamanhos reais de foto", () => {
+    // Só aqui a proporção visível importa: recorte de verdade tem centenas de pixels.
+    for (const slot of SLOTS) {
+      const t = CROP_TARGETS[slot];
+      for (const [w, h] of [[1200, 900], [999, 333], [4001, 3000]]) {
+        const out = computeOutputSize(w, h, t);
+        const erroRelativo = Math.abs(out.width / out.height - t.aspect) / t.aspect;
+        expect(erroRelativo, `${slot} ${w}x${h}`).toBeLessThan(0.01);
       }
     }
   });
@@ -355,7 +369,7 @@ export function checkSourceResolution(cropWidth: number, target: PhotoTarget): s
 - [ ] **Step 4: Rodar os testes e confirmar que passam**
 
 Run: `npx vitest run lib/__tests__/image-crop.test.ts`
-Expected: PASS, 15 testes.
+Expected: PASS, 16 testes.
 
 Run: `npx tsc --noEmit`
 Expected: sem erros.
