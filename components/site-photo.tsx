@@ -22,7 +22,9 @@ export function SitePhoto({
   return (
     <picture className="contents">
       <source media="(min-width: 768px)" srcSet={desktop} />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {/* Sem eslint-disable aqui de propósito: a regra @next/next/no-img-element
+          não dispara para <img> dentro de <picture>, e o disable viraria um
+          comentário morto que o próprio lint acusa. */}
       <img src={mobile} alt="" className={className} />
     </picture>
   );
