@@ -365,7 +365,11 @@ export async function saveSitePhotoVariant(
   const sourceUrl = rawSource === null ? undefined : String(rawSource).trim() || null;
 
   const supabase = createAdminClient();
-  const { data: cur } = await supabase.from("settings").select("*").eq("id", 1).maybeSingle();
+  const { data: cur } = (await supabase
+    .from("settings")
+    .select(`${cols.url}, ${cols.source}`)
+    .eq("id", 1)
+    .maybeSingle()) as { data: Record<string, string | null> | null };
   const previousUrl = (cur?.[cols.url] as string | null) ?? null;
   const previousSource = (cur?.[cols.source] as string | null) ?? null;
 
@@ -378,8 +382,14 @@ export async function saveSitePhotoVariant(
     .eq("id", 1);
   if (error) return { error: "Não deu certo salvar. Tente de novo.", ok: false };
 
-  if (previousUrl && previousUrl !== url) await deleteStorageImageIfOurs(previousUrl);
-  if (sourceUrl !== undefined && previousSource && previousSource !== sourceUrl) {
+  // A limpeza compara cada coluna com o valor novo das DUAS colunas do slot.
+  // Sem isso, um slot que tenha url e source apontando para o mesmo objeto
+  // (chamada legal, nada rejeita) perderia o original na gravação seguinte.
+  const nextSource = sourceUrl === undefined ? previousSource : sourceUrl;
+  if (previousUrl && previousUrl !== url && previousUrl !== nextSource) {
+    await deleteStorageImageIfOurs(previousUrl);
+  }
+  if (sourceUrl !== undefined && previousSource && previousSource !== sourceUrl && previousSource !== url) {
     await deleteStorageImageIfOurs(previousSource);
   }
   return { error: null, ok: true };
@@ -399,14 +409,22 @@ export async function copySitePhotoSource(
   if (!isPhotoSlot(from)) return { error: "Campo inválido.", url: null };
 
   const supabase = createAdminClient();
-  const { data } = await supabase.from("settings").select("*").eq("id", 1).maybeSingle();
+  const { data, error: readError } = (await supabase
+    .from("settings")
+    .select(SLOT_COLUMNS[from].source)
+    .eq("id", 1)
+    .maybeSingle()) as { data: Record<string, string | null> | null; error: unknown };
+  if (readError) return { error: "Não deu para ler as fotos salvas. Tente de novo.", url: null };
   const source = (data?.[SLOT_COLUMNS[from].source] as string | null) ?? null;
   if (!source) return { error: "O outro espaço ainda não tem foto para copiar.", url: null };
 
   const fromPath = storagePathFromUrl(source);
   if (!fromPath) return { error: "Essa foto não pode ser copiada.", url: null };
 
-  const ext = fromPath.split(".").pop() || "webp";
+  // Derivar do último segmento: `split(".").pop()` num caminho sem ponto
+  // devolve o caminho inteiro, e o destino viraria uma subpasta acidental.
+  const name = fromPath.split("/").pop() ?? "";
+  const ext = name.includes(".") ? name.split(".").pop()! : "webp";
   const toPath = `uploads/${crypto.randomUUID()}.${ext}`;
   const { error } = await supabase.storage.from("images").copy(fromPath, toPath);
   if (error) return { error: "Não deu para copiar a foto. Tente de novo.", url: null };
