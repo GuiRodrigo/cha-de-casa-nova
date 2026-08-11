@@ -909,7 +909,7 @@ git commit -m "feat(admin): editor de recorte com react-easy-crop e export por c
   - `lib/storage-path.ts`: `const BUCKET_URL_MARKER: string`, `function storagePathFromUrl(url: string): string | null`
   - `app/admin/actions.ts`: `async function saveSitePhotoVariant(prev: SettingsState, formData: FormData): Promise<SettingsState>` — campos do FormData: `slot`, `url`, e opcionalmente `sourceUrl`
   - `app/admin/actions.ts`: `async function copySitePhotoSource(prev: UploadState, formData: FormData): Promise<UploadState>` — campo do FormData: `from`
-  - `saveSitePhoto` deixa de existir.
+  - `saveSitePhoto` continua existindo e intocada nesta tarefa; a Task 7 a apaga ao reescrever o formulário que a consome. É o que mantém a árvore compilando em todo commit.
 
 - [ ] **Step 1: Escrever o teste que falha**
 
@@ -988,9 +988,9 @@ import { storagePathFromUrl } from "@/lib/storage-path";
 Run: `npx vitest run lib/__tests__/storage-path.test.ts`
 Expected: PASS, 4 testes.
 
-- [ ] **Step 5: Substituir `saveSitePhoto` por `saveSitePhotoVariant`**
+- [ ] **Step 5: Acrescentar `saveSitePhotoVariant` e `copySitePhotoSource`**
 
-Em `app/admin/actions.ts`, apagar a função `saveSitePhoto` inteira (linhas 327-349) e pôr no lugar:
+Em `app/admin/actions.ts`, **deixar a função `saveSitePhoto` existente intacta** e acrescentar logo depois dela:
 
 ```ts
 /**
@@ -1068,7 +1068,10 @@ export async function copySitePhotoSource(
 - [ ] **Step 6: Verificar**
 
 Run: `npx tsc --noEmit`
-Expected: um erro em `components/admin/site-photo-form.tsx`, que ainda importa `saveSitePhoto`. Esperado — a Task 7 reescreve esse arquivo. Nenhum outro erro.
+Expected: sem erros. `saveSitePhoto` segue no arquivo e o formulário antigo continua compilando; as funções novas ainda não têm consumidor, o que é esperado até a Task 7.
+
+Run: `npm run lint`
+Expected: sem erros.
 
 Run: `npm test`
 Expected: todas as suítes passam.
@@ -1089,6 +1092,7 @@ git commit -m "feat(admin): grava variantes de foto por slot e copia o original 
 - Create: `components/admin/photo/photo-slot-editor.tsx`
 - Modify: `components/admin/site-photo-form.tsx` (reescrito por inteiro)
 - Modify: `app/admin/(painel)/evento/page.tsx:36-38`
+- Modify: `app/admin/actions.ts` (apagar `saveSitePhoto`, agora sem consumidor)
 
 **Interfaces:**
 - Consumes: `CropDialog` e `prepareSource`/`blobToFile` da Task 5; `saveSitePhotoVariant`, `copySitePhotoSource`, `uploadImage` da Task 6; `CROP_TARGETS`, `PhotoSlot` da Task 2; `PHOTO_GROUPS`, `SLOT_COLUMNS` da Task 3.
@@ -1437,7 +1441,14 @@ Se o TypeScript reclamar do acesso indexado a `settings`, envolva cada leitura c
 url: (settings?.[SLOT_COLUMNS[group.mobile].url] as string | null) ?? null,
 ```
 
-- [ ] **Step 5: Verificar**
+- [ ] **Step 5: Apagar a action antiga**
+
+Com o formulário reescrito, `saveSitePhoto` não tem mais consumidor. Apagar a função inteira de `app/admin/actions.ts` (ela começa em `export async function saveSitePhoto(`).
+
+Run: `rg -n "saveSitePhoto\b" app components`
+Expected: nenhuma linha. Apenas `saveSitePhotoVariant` deve aparecer, com `rg -n "saveSitePhotoVariant" app components`.
+
+- [ ] **Step 6: Verificar**
 
 Run: `npx tsc --noEmit`
 Expected: sem erros. Se ainda houver referência a `saveSitePhoto` ou `SitePhotoForm`, corrigir.
@@ -1461,10 +1472,10 @@ Verificação manual em `npm run dev`, entrando em `/admin` → aba do evento:
 6. Escolher um arquivo acima de 5 MB: aparece "A imagem pode ter no máximo 5 MB." e nada sobe.
 7. Conferir que o campo "…ou cole uma URL de imagem" não existe mais nas fotos do site (ele continua em `/admin` → presentes, intocado).
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 7: Commit**
 
 ```bash
-git add components/admin/photo/preview-frames.tsx components/admin/photo/photo-slot-editor.tsx components/admin/site-photo-form.tsx "app/admin/(painel)/evento/page.tsx"
+git add components/admin/photo/preview-frames.tsx components/admin/photo/photo-slot-editor.tsx components/admin/site-photo-form.tsx "app/admin/(painel)/evento/page.tsx" app/admin/actions.ts
 git commit -m "feat(admin): dois slots de foto por tela com recorte, preview e reenquadramento"
 ```
 
