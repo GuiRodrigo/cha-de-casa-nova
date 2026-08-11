@@ -76,7 +76,9 @@ export function InfoCard({ settings }: { settings: SettingsRow }) {
             href={abrirHref}
             target="_blank"
             rel="noreferrer"
-            aria-label="Abrir o local no Google Maps"
+            // Superconjunto do texto visível: controle por voz ("clicar em
+            // Abrir no mapa") precisa casar com o nome acessível (WCAG 2.5.3).
+            aria-label="Abrir no mapa: ver o local no Google Maps"
             className="absolute inset-0 flex items-end justify-end p-2"
           >
             <span className="rounded-[9px] bg-white px-3 py-1.5 text-[11px] font-bold text-brand shadow-[0_2px_8px_rgba(45,45,70,0.12)]">

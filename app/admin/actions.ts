@@ -185,12 +185,20 @@ export async function deleteGift(formData: FormData): Promise<void> {
   redirect("/admin/presentes");
 }
 
+// slice(0, n) corta por unidade UTF-16, não por caractere visível: um emoji ZWJ
+// (família, casais) ou com modificador de tom de pele ocupa várias unidades e
+// seria cortado no meio, gravando um símbolo quebrado. Cortamos por grafema.
+function primeirosGrafemas(valor: string, quantidade: number): string {
+  const segmenter = new Intl.Segmenter("pt-BR", { granularity: "grapheme" });
+  return [...segmenter.segment(valor)].slice(0, quantidade).map((s) => s.segment).join("");
+}
+
 export async function saveCategory(formData: FormData): Promise<void> {
   await requireAdmin();
   const id = String(formData.get("id") ?? "");
   const name = String(formData.get("name") ?? "").trim();
   if (name) {
-    const icon = String(formData.get("icon") ?? "").trim().slice(0, 4) || null;
+    const icon = primeirosGrafemas(String(formData.get("icon") ?? "").trim(), 2) || null;
     const supabase = createAdminClient();
     if (id) {
       await supabase.from("gift_categories").update({ name, icon }).eq("id", id);
@@ -254,8 +262,20 @@ export async function saveEventSettings(_prev: SettingsState, formData: FormData
   await requireAdmin();
   const val = (key: string) => String(formData.get(key) ?? "").trim() || null;
   const mapsUrl = val("mapsUrl");
-  const coords = mapsUrl ? await resolveMapsCoords(mapsUrl) : null;
-  const { error } = await createAdminClient()
+  const supabase = createAdminClient();
+  const { data: atual } = await supabase
+    .from("settings")
+    .select("maps_url, maps_lat, maps_lng")
+    .eq("id", 1)
+    .maybeSingle();
+  const resolvidas = mapsUrl ? await resolveMapsCoords(mapsUrl) : null;
+  const antigas =
+    atual?.maps_lat != null && atual.maps_lng != null ? { lat: atual.maps_lat, lng: atual.maps_lng } : null;
+  // Link igual ao que já estava e a resolução falhou (Google lento ou fora do ar):
+  // manter a coordenada boa — salvar o horário não pode apagar o pin do mapa.
+  // Link novo ou apagado zera mesmo, para a coordenada nunca contradizer o link.
+  const coords = resolvidas ?? (mapsUrl && mapsUrl === atual?.maps_url ? antigas : null);
+  const { error } = await supabase
     .from("settings")
     .update({
       event_date: val("eventDate"),
