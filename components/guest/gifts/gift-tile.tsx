@@ -42,7 +42,10 @@ export function GiftTile({
       </span>
 
       {comContador ? (
-        <span className="flex h-[30px] items-center justify-between rounded-[9px] border-[1.5px] border-brand px-[3px]">
+        <span
+          aria-busy={saving}
+          className="flex h-[30px] items-center justify-between rounded-[9px] border-[1.5px] border-brand px-[3px]"
+        >
           <button
             type="button"
             aria-label={`Diminuir quantidade de ${gift.name}`}
