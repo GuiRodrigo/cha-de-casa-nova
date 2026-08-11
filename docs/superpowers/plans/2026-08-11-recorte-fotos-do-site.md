@@ -1328,18 +1328,24 @@ export function PhotoSlotEditor({
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          disabled={Boolean(busy)}
+          disabled={Boolean(busy) || Boolean(editing)}
           onClick={() => fileInput.current?.click()}
-          className="rounded-app bg-brand px-4 py-2 text-sm font-bold text-white disabled:opacity-40"
+          className="rounded-app bg-brand px-4 py-3 text-sm font-bold text-white disabled:opacity-40"
         >
           {url ? "Trocar foto" : "Escolher foto"}
         </button>
         {sourceUrl && (
           <button
             type="button"
-            disabled={Boolean(busy)}
-            onClick={() => setEditing(sourceUrl)}
-            className="rounded-app border-[1.5px] border-line px-4 py-2 text-sm font-bold text-ink disabled:opacity-40"
+            disabled={Boolean(busy) || Boolean(editing)}
+            onClick={() => {
+              // Reenquadrar também é início de interação: sem limpar, um erro
+              // anterior fica na tela junto do "Salvo ✓" da gravação seguinte.
+              setError(null);
+              setOk(false);
+              setEditing(sourceUrl);
+            }}
+            className="rounded-app border-[1.5px] border-line px-4 py-3 text-sm font-bold text-ink disabled:opacity-40"
           >
             Reenquadrar
           </button>
@@ -1347,9 +1353,9 @@ export function PhotoSlotEditor({
         {copyFrom && (
           <button
             type="button"
-            disabled={Boolean(busy)}
+            disabled={Boolean(busy) || Boolean(editing)}
             onClick={() => void usarMesmaFoto()}
-            className="rounded-app border-[1.5px] border-line px-4 py-2 text-sm font-bold text-ink disabled:opacity-40"
+            className="rounded-app border-[1.5px] border-line px-4 py-3 text-sm font-bold text-ink disabled:opacity-40"
           >
             Usar a mesma foto do {copyFrom.label}
           </button>
@@ -1530,7 +1536,7 @@ git commit -m "feat(admin): dois slots de foto por tela com recorte, preview e r
 Em `CLAUDE.md`, logo após o parágrafo que começa com **"PIX e mapa vivem em `settings`."**, inserir:
 
 ```markdown
-**Fotos do site têm duas variantes por tela.** Cada foto (capa, foto da home, favicon) é um conjunto de *slots* declarados em `lib/image-crop.ts` (`CROP_TARGETS`: proporção, tamanho de saída, formato e molduras de preview) e mapeados para colunas de `settings` em `lib/site-photos.ts` (`SLOT_COLUMNS`). Cada slot é dono exclusivo de duas colunas — o recorte exibido e o original que o gerou — e por isso `deleteStorageImageIfOurs` pode apagar o arquivo antigo sem risco; "usar a mesma foto do outro slot" faz `storage.copy()` de verdade, nunca compartilha URL. O admin recorta no cliente (`components/admin/photo/`: `react-easy-crop` só para o gesto, `crop-to-blob.ts` gera o arquivo em dois estágios — reduz o original para 2400px ao escolher, recorta e codifica WebP ao confirmar), então nada grande trafega e o `bodySizeLimit` de 6mb sobra. O site lê pelo `<SitePhoto>` (`components/site-photo.tsx`), um `<picture>` que troca em 768px — o mesmo ponto do `md:`; enquanto uma variante estiver vazia, a outra serve as duas telas (`pickPhotoSources`). As fotos do site não aceitam URL colada: sem CORS não há recorte nem preview.
+**Fotos do site têm duas variantes por tela.** A capa e a foto da home são pares de *slots* (celular e desktop); o favicon é um slot único, quadrado. Todos declarados em `lib/image-crop.ts` (`CROP_TARGETS`: proporção, tamanho de saída, formato e molduras de preview) e mapeados para colunas de `settings` em `lib/site-photos.ts` (`SLOT_COLUMNS`). Cada slot é dono exclusivo de duas colunas — o recorte exibido e o original que o gerou — e por isso `deleteStorageImageIfOurs` pode apagar o arquivo antigo sem risco; "usar a mesma foto do outro slot" faz `storage.copy()` de verdade, nunca compartilha URL. O admin recorta no cliente (`components/admin/photo/`: `react-easy-crop` só para o gesto, `crop-to-blob.ts` gera o arquivo em dois estágios — reduz o original para 2400px ao escolher, recorta e codifica no formato do slot ao confirmar — WebP, menos o favicon, que sai em PNG), então nada grande trafega e o `bodySizeLimit` de 6mb sobra. O site lê pelo `<SitePhoto>` (`components/site-photo.tsx`), um `<picture>` que troca em 768px — o mesmo ponto do `md:`; enquanto uma variante estiver vazia, a outra serve as duas telas (`pickPhotoSources`). As fotos do site não aceitam URL colada: sem CORS não há recorte nem preview.
 ```
 
 - [ ] **Step 2: Verificar**
