@@ -5,6 +5,8 @@ import { createAdminClient } from "./supabase/admin";
 import { getSessionInviteId } from "./session";
 import { isPreviewActive } from "./preview";
 import { makePreviewInvite } from "./preview-core";
+import type { GiftSection, GiftView } from "./gift-types";
+export type { GiftSection, GiftView } from "./gift-types";
 
 export type GuestRow = Database["public"]["Tables"]["guests"]["Row"];
 export type SettingsRow = Database["public"]["Tables"]["settings"]["Row"];
@@ -13,20 +15,6 @@ type SelectionSlice = Pick<
   Database["public"]["Tables"]["gift_selections"]["Row"],
   "gift_id" | "group_id" | "quantity"
 >;
-
-export type GiftView = {
-  id: string;
-  name: string;
-  description: string | null;
-  imageUrl: string | null;
-  priceCents: number | null;
-  storeUrl: string | null;
-  categoryId: string | null;
-  myQuantity: number;
-  maxSelectable: number;
-};
-
-export type GiftSection = { title: string | null; gifts: GiftView[] };
 
 export function computeGiftAvailability(
   gifts: GiftRow[],
@@ -99,13 +87,15 @@ export async function getGiftSections(groupId: string): Promise<GiftSection[]> {
   ]);
   const views = computeGiftAvailability(gifts.data ?? [], selections.data ?? [], groupId);
   const cats = categories.data ?? [];
-  if (cats.length === 0) return views.length ? [{ title: null, gifts: views }] : [];
+  if (cats.length === 0) return views.length ? [{ id: null, title: null, icon: null, gifts: views }] : [];
   const sections: GiftSection[] = cats.map((c) => ({
+    id: c.id,
     title: c.name,
+    icon: null,
     gifts: views.filter((v) => v.categoryId === c.id),
   }));
   const known = new Set(cats.map((c) => c.id));
   const rest = views.filter((v) => !v.categoryId || !known.has(v.categoryId));
-  if (rest.length) sections.push({ title: "Outros", gifts: rest });
+  if (rest.length) sections.push({ id: null, title: "Outros", icon: null, gifts: rest });
   return sections.filter((s) => s.gifts.length > 0);
 }

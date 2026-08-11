@@ -1,14 +1,13 @@
+import { normalizeText } from "./text";
+
 export type GuestSlice = { id: string; name: string; group_id: string };
 export type InviteMatch = { guestId: string; name: string; otherNames: string[] };
 
 export const MIN_QUERY_LENGTH = 3;
 export const MAX_RESULTS = 8;
 
-const COMBINING_MARKS_REGEX = /[̀-ͯ]/g;
-
-export function normalizeName(s: string): string {
-  return s.normalize("NFD").replace(COMBINING_MARKS_REGEX, "").toLowerCase().trim();
-}
+/** @deprecated use normalizeText — mantido porque os testes existentes importam este nome */
+export const normalizeName = normalizeText;
 
 export function searchInviteMatches(guests: GuestSlice[], query: string): InviteMatch[] {
   const q = normalizeName(query);
