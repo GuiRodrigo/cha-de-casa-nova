@@ -322,30 +322,6 @@ export async function saveSiteTexts(_prev: SettingsState, formData: FormData): P
   return { error: null, ok: true };
 }
 
-export async function saveSitePhoto(_prev: SettingsState, formData: FormData): Promise<SettingsState> {
-  await requireAdmin();
-  const field = String(formData.get("field") ?? "");
-  const url = String(formData.get("url") ?? "").trim() || null;
-  if (field !== "hero_image_url" && field !== "home_image_url" && field !== "favicon_url") {
-    return { error: "Campo inválido.", ok: false };
-  }
-  const supabase = createAdminClient();
-  const { data: cur } = await supabase
-    .from("settings")
-    .select("hero_image_url, home_image_url, favicon_url")
-    .eq("id", 1)
-    .maybeSingle();
-  const previous = cur?.[field] ?? null;
-  const patch: Database["public"]["Tables"]["settings"]["Update"] = { [field]: url };
-  const { error } = await supabase
-    .from("settings")
-    .update(patch)
-    .eq("id", 1);
-  if (error) return { error: "Não deu certo salvar. Tente de novo.", ok: false };
-  if (previous && previous !== url) await deleteStorageImageIfOurs(previous);
-  return { error: null, ok: true };
-}
-
 /**
  * Grava as duas colunas do slot num único update — é isso que garante que
  * nenhum slot fica com recorte novo apontando para o original antigo.
