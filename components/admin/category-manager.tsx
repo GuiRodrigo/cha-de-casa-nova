@@ -60,7 +60,7 @@ export function CategoryManager({ categories }: { categories: { id: string; name
         className="flex gap-2 border-t border-line p-3"
       >
         <input
-          name="icon" placeholder="🎁" aria-label="Emoji da categoria" maxLength={4}
+          name="icon" placeholder="🎁" aria-label="Emoji da categoria" maxLength={16}
           className="w-14 rounded-app border-[1.5px] border-line px-2 py-2 text-center text-sm outline-none focus:border-brand"
         />
         <input
