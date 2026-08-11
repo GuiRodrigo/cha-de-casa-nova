@@ -369,7 +369,7 @@ export function checkSourceResolution(cropWidth: number, target: PhotoTarget): s
 - [ ] **Step 4: Rodar os testes e confirmar que passam**
 
 Run: `npx vitest run lib/__tests__/image-crop.test.ts`
-Expected: PASS, 16 testes.
+Expected: PASS, 17 testes.
 
 Run: `npx tsc --noEmit`
 Expected: sem erros.
