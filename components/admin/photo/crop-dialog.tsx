@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Cropper from "react-easy-crop";
 import "react-easy-crop/react-easy-crop.css";
 import { CROP_TARGETS, checkSourceResolution, type PhotoSlot } from "@/lib/image-crop";
@@ -18,6 +18,7 @@ export function CropDialog({
   onConfirm: (blob: Blob) => void;
 }) {
   const target = CROP_TARGETS[slot];
+  const dialogRef = useRef<HTMLDivElement>(null);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [area, setArea] = useState<CropArea | null>(null);
@@ -25,6 +26,14 @@ export function CropDialog({
   const [error, setError] = useState<string | null>(null);
 
   const aviso = area ? checkSourceResolution(area.width, target) : null;
+
+  // Ao abrir, o foco fica no botão que sumiu ou ficou desativado e volta para o
+  // <body>: as teclas nem chegariam a este subárvore e o Escape não funcionaria
+  // até clicar dentro. Focar o próprio diálogo põe o onKeyDown no caminho do
+  // foco — e é também o que anuncia o diálogo para o leitor de tela.
+  useEffect(() => {
+    dialogRef.current?.focus();
+  }, []);
 
   async function confirmar() {
     if (!area) return;
@@ -49,10 +58,12 @@ export function CropDialog({
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-label={`Recortar — ${target.label}`}
-      className="fixed inset-0 z-50 flex flex-col bg-black/80 p-4"
+      tabIndex={-1}
+      className="fixed inset-0 z-50 flex flex-col bg-black/80 p-4 outline-none"
       onKeyDown={(e) => {
         if (e.key === "Escape" && !busy) onCancel();
       }}

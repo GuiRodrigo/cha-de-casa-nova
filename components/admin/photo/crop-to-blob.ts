@@ -35,10 +35,8 @@ function toBlob(canvas: HTMLCanvasElement, mime: string, quality: number): Promi
 async function encode(canvas: HTMLCanvasElement, mime: string, quality: number): Promise<Blob> {
   const first = await toBlob(canvas, mime, quality);
   if (first && first.type === mime) return first;
-  if (mime === "image/png") {
-    if (first && first.type === mime) return first;
-    throw new Error("Não deu para gerar a imagem.");
-  }
+  // PNG não tem para onde cair: virar JPEG apagaria a transparência.
+  if (mime === "image/png") throw new Error("Não deu para gerar a imagem.");
   const jpeg = await toBlob(canvas, "image/jpeg", quality);
   if (jpeg) return jpeg;
   throw new Error("Não deu para gerar a imagem.");

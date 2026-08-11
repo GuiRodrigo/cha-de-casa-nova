@@ -82,13 +82,20 @@ export function PhotoSlotEditor({
     setBusy("Copiando a foto…");
     const fd = new FormData();
     fd.set("from", copyFrom.slot);
-    const res = await copySitePhotoSource({ error: null, url: null }, fd);
-    if (!res.url) return fail(res.error ?? "Não deu para copiar a foto.");
-    // A cópia já é o original deste slot: falta só recortá-la no formato daqui.
-    setPendingSource(null);
-    copiedSource.current = res.url;
-    setEditing(res.url);
-    setBusy(null);
+    try {
+      const res = await copySitePhotoSource({ error: null, url: null }, fd);
+      if (!res.url) return fail(res.error ?? "Não deu para copiar a foto.");
+      // A cópia já é o original deste slot: falta só recortá-la no formato daqui.
+      setPendingSource(null);
+      copiedSource.current = res.url;
+      setEditing(res.url);
+      setBusy(null);
+    } catch {
+      // A action pode rejeitar em vez de devolver `{ error }` (queda de rede,
+      // erro de transporte); sem este catch o "Copiando a foto…" ficaria para
+      // sempre e os três gatilhos seguiriam travados até recarregar a página.
+      fail("Não deu para copiar a foto. Tente de novo.");
+    }
   }
 
   async function confirmarRecorte(blob: Blob) {
@@ -96,6 +103,10 @@ export function PhotoSlotEditor({
     setBusy("Salvando…");
     try {
       const cropUrl = await upload(blob, `${slot}-crop`);
+      // Os dois modos de entrada são exclusivos por construção: `escolherArquivo`
+      // zera `copiedSource.current` e `usarMesmaFoto` zera `pendingSource`, os
+      // dois antes de qualquer await. Nunca chegam aqui preenchidos juntos —
+      // a ordem abaixo não é desempate, é só o caso "arquivo novo".
       let newSource: string | null = copiedSource.current;
       if (pendingSource) newSource = await upload(pendingSource, `${slot}-source`);
 

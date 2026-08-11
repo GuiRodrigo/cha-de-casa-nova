@@ -18,19 +18,26 @@ export function SitePhotoGroup({
   return (
     <div className="flex flex-col gap-3 border-t border-line pt-5">
       <h2 className="label-upper">{title}</h2>
+      {/*
+        Copiar traz o ORIGINAL do outro espaço, não o recorte dele. Fotos
+        antigas só têm o recorte gravado, sem original: oferecer o botão ali
+        daria sempre erro. Por isso o gatilho só aparece quando o outro espaço
+        tem original — e nunca cai para o recorte do outro, que enfiaria um
+        3:1 de desktop como "original" de um 1:1 de celular.
+      */}
       <PhotoSlotEditor
         slot={mobile}
         caption="Celular"
         url={data[mobile].url}
         sourceUrl={data[mobile].sourceUrl}
-        copyFrom={{ slot: desktop, label: "desktop" }}
+        copyFrom={data[desktop].sourceUrl ? { slot: desktop, label: "desktop" } : undefined}
       />
       <PhotoSlotEditor
         slot={desktop}
         caption="Desktop"
         url={data[desktop].url}
         sourceUrl={data[desktop].sourceUrl}
-        copyFrom={{ slot: mobile, label: "celular" }}
+        copyFrom={data[mobile].sourceUrl ? { slot: mobile, label: "celular" } : undefined}
       />
     </div>
   );
