@@ -7,11 +7,16 @@ import { resolveDestino, searchInviteMatches, type InviteMatch } from "@/lib/inv
 import { disablePreview, isPreviewActive } from "@/lib/preview";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export async function saveAttendance(confirmedIds: string[]): Promise<void> {
+export type GiftsOnDecline = "manter" | "liberar";
+
+export async function saveAttendance(
+  confirmedIds: string[],
+  giftsOnDecline: GiftsOnDecline = "manter"
+): Promise<void> {
   const { invite, members, isPreview } = await requireInvite();
   const valid = new Set(members.map((g) => g.id));
   const confirmed = confirmedIds.filter((id) => valid.has(id));
-  if (isPreview) redirect(confirmed.length > 0 ? "/presentes?fluxo=1" : "/confirmacao");
+  if (isPreview) redirect("/confirmacao");
   const now = new Date().toISOString();
   const supabase = createAdminClient();
   for (const member of members) {
@@ -22,11 +27,12 @@ export async function saveAttendance(confirmedIds: string[]): Promise<void> {
     const { error } = await supabase.from("guests").update(patch).eq("id", member.id);
     if (error) throw new Error("Falha ao salvar presença");
   }
-  if (confirmed.length === 0) {
+  // Recusa total só libera os presentes quando o convidado pediu para liberar.
+  if (confirmed.length === 0 && giftsOnDecline === "liberar") {
     const { error } = await supabase.from("gift_selections").delete().eq("group_id", invite.id);
     if (error) throw new Error("Falha ao salvar presença");
   }
-  redirect(confirmed.length > 0 ? "/presentes?fluxo=1" : "/confirmacao");
+  redirect("/confirmacao");
 }
 
 export type SetGiftResult =

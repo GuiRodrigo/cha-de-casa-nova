@@ -5,11 +5,12 @@ import { saveAttendance } from "@/app/actions";
 
 export type Member = { id: string; name: string; confirmed: boolean };
 
-export function AttendanceList({ members }: { members: Member[] }) {
+export function AttendanceList({ members, giftCount }: { members: Member[]; giftCount: number }) {
   const [selected, setSelected] = useState<string[]>(
     members.filter((m) => m.confirmed).map((m) => m.id)
   );
   const [pending, startTransition] = useTransition();
+  const [perguntando, setPerguntando] = useState(false);
 
   const toggle = (id: string) =>
     setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
@@ -18,7 +19,16 @@ export function AttendanceList({ members }: { members: Member[] }) {
   const hint =
     count > 0
       ? `${count} de ${members.length} confirmado${count > 1 ? "s" : ""}`
-      : "Se ninguém puder ir, toque em continuar para registrar sua resposta.";
+      : "Se ninguém puder ir, toque no botão abaixo para registrar sua resposta.";
+
+  const salvar = (giftsOnDecline: "manter" | "liberar") =>
+    startTransition(() => saveAttendance(selected, giftsOnDecline));
+
+  const aoEnviar = () => {
+    // Recusar com presentes já escolhidos é a única situação em que algo seria apagado.
+    if (count === 0 && giftCount > 0) setPerguntando(true);
+    else salvar("manter");
+  };
 
   return (
     <div className="flex flex-1 flex-col">
@@ -57,14 +67,48 @@ export function AttendanceList({ members }: { members: Member[] }) {
       </div>
       <p className="mt-4 text-center text-[12.5px] leading-relaxed text-inkmuted">{hint}</p>
       <div className="mt-auto pt-6">
-        <button
-          type="button"
-          disabled={pending}
-          onClick={() => startTransition(() => saveAttendance(selected))}
-          className="btn-primary"
-        >
-          {pending ? "Salvando…" : count > 0 ? "Escolher presentes →" : "Não poderemos ir"}
-        </button>
+        {perguntando ? (
+          <div className="rounded-app border-[1.5px] border-line bg-white p-4">
+            <p className="text-[13.5px] font-bold text-ink">
+              {giftCount === 1
+                ? "Vocês escolheram 1 presente."
+                : `Vocês escolheram ${giftCount} presentes.`}
+            </p>
+            <p className="mt-1 text-[12.5px] leading-relaxed text-inkmuted">
+              Mesmo não podendo ir, vocês podem presentear. O que prefere fazer?
+            </p>
+            <div className="mt-4 flex flex-col gap-2.5">
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => salvar("manter")}
+                className="btn-primary"
+              >
+                {pending ? "Salvando…" : "Manter os presentes"}
+              </button>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => salvar("liberar")}
+                className="btn-ghost"
+              >
+                Liberar para outros convidados
+              </button>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => setPerguntando(false)}
+                className="btn-back self-center"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" disabled={pending} onClick={aoEnviar} className="btn-primary">
+            {pending ? "Salvando…" : count > 0 ? "Confirmar presença" : "Não poderemos ir"}
+          </button>
+        )}
       </div>
     </div>
   );
