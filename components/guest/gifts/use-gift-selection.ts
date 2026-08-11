@@ -65,8 +65,18 @@ export function useGiftSelection({
   // reaplicada, caso a leitura seguinte do servidor coincida por valor com a
   // que já estava presente da vez em que o efeito rodou (e foi ignorada).
   const [syncTick, setSyncTick] = useState(0);
+  // Marca quando o efeito acima é pulado por haver operação em voo: só nesse
+  // caso vale a pena forçar uma nova checagem depois. Sem essa guarda, todo
+  // `router.refresh()` bem-sucedido dispararia um tick mesmo quando a
+  // assinatura não tinha nada de novo — e o efeito reaplicaria a assinatura
+  // ANTIGA (o refresh ainda não chegou), fazendo a seleção recém-confirmada
+  // piscar de volta para o valor anterior até o payload novo chegar.
+  const missedSyncRef = useRef(false);
   useEffect(() => {
-    if (inFlightRef.current > 0) return;
+    if (inFlightRef.current > 0) {
+      missedSyncRef.current = true;
+      return;
+    }
     updateQuantities(() => JSON.parse(serverSignature) as Record<string, number>);
   }, [serverSignature, syncTick, updateQuantities]);
 
@@ -96,10 +106,14 @@ export function useGiftSelection({
           // Um único refresh, quando a última operação termina: evita que o
           // retorno de um item sobrescreva o estado otimista de outro.
           router.refresh();
-          // Força o efeito de sincronização a reavaliar mesmo se a próxima
-          // leitura do servidor coincidir por valor com a última que ele viu
-          // (ver comentário em `syncTick` acima).
-          setSyncTick((t) => t + 1);
+          // Só força uma reavaliação do efeito de sincronização se uma
+          // atualização do servidor foi de fato pulada enquanto esta ou outra
+          // operação estava em voo (ver `missedSyncRef` acima). No caminho
+          // feliz sem pulos isso não dispara, então não há piscada.
+          if (missedSyncRef.current) {
+            missedSyncRef.current = false;
+            setSyncTick((t) => t + 1);
+          }
         }
       };
 
