@@ -35,7 +35,12 @@ export function CategoryManager({ categories }: { categories: { id: string; name
                   if (!name) { e.preventDefault(); return; }
                   const icon = window.prompt("Emoji da categoria (deixe vazio para nenhum):", c.icon ?? "");
                   (form.elements.namedItem("name") as HTMLInputElement).value = name;
-                  (form.elements.namedItem("icon") as HTMLInputElement).value = icon ?? "";
+                  // `null` = cancelou o prompt do ícone: mantém o que já está no
+                  // campo (o ícone atual). `""` = limpou de propósito: remove.
+                  // Cancelar nunca pode apagar dado.
+                  if (icon !== null) {
+                    (form.elements.namedItem("icon") as HTMLInputElement).value = icon;
+                  }
                 }}
               >
                 <input type="hidden" name="id" value={c.id} />

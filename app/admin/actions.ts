@@ -269,13 +269,19 @@ export async function saveEventSettings(_prev: SettingsState, formData: FormData
     .select("maps_url, maps_lat, maps_lng")
     .eq("id", 1)
     .maybeSingle();
-  const resolvidas = mapsUrl ? await resolveMapsCoords(mapsUrl) : null;
   const antigas =
     atual?.maps_lat != null && atual.maps_lng != null ? { lat: atual.maps_lat, lng: atual.maps_lng } : null;
+  const linkMudou = mapsUrl !== (atual?.maps_url ?? null);
+  // Resolver segue o link curto do Maps e pode levar segundos. Só vale a pena
+  // quando o link mudou — ou quando ele é o mesmo mas não há coordenada
+  // guardada (a tentativa anterior falhou), única forma de o admin recuperar o
+  // pin sem trocar o link. Salvar só o horário com o pin já resolvido é grátis.
+  const precisaResolver = mapsUrl !== null && (linkMudou || antigas === null);
+  const resolvidas = precisaResolver && mapsUrl ? await resolveMapsCoords(mapsUrl) : null;
   // Link igual ao que já estava e a resolução falhou (Google lento ou fora do ar):
   // manter a coordenada boa — salvar o horário não pode apagar o pin do mapa.
   // Link novo ou apagado zera mesmo, para a coordenada nunca contradizer o link.
-  const coords = resolvidas ?? (mapsUrl && mapsUrl === atual?.maps_url ? antigas : null);
+  const coords = resolvidas ?? (mapsUrl && !linkMudou ? antigas : null);
   const { error } = await supabase
     .from("settings")
     .update({
