@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { copySitePhotoSource, saveSitePhotoVariant, uploadImage } from "@/app/admin/actions";
 import { CROP_TARGETS, type PhotoSlot } from "@/lib/image-crop";
@@ -41,25 +41,27 @@ export function PhotoSlotEditor({
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
 
-  /** Fecha o editor liberando o object URL, quando o que estava aberto era um. */
-  function fecharEditor() {
-    setEditing((atual) => {
-      if (atual?.startsWith("blob:")) URL.revokeObjectURL(atual);
-      return null;
-    });
-  }
+  // Libera o object URL do original recém-escolhido quando ele deixa de ser o
+  // que está aberto — inclusive se a página for abandonada com o editor aberto,
+  // caso que uma limpeza feita só nos cliques não alcançaria.
+  useEffect(() => {
+    if (editing?.startsWith("blob:")) return () => URL.revokeObjectURL(editing);
+  }, [editing]);
 
   function fail(message: string) {
     setError(message);
     setBusy(null);
     setPendingSource(null);
     copiedSource.current = null;
-    fecharEditor();
+    setEditing(null);
   }
 
   async function escolherArquivo(file: File) {
     setError(null);
     setOk(false);
+    // Os dois modos são exclusivos: escolher arquivo novo descarta uma cópia
+    // que tenha sido feita antes, em vez de depender da ordem em confirmarRecorte.
+    copiedSource.current = null;
     const invalid = validateImageMeta(file.type, file.size);
     if (invalid) return fail(invalid);
     setBusy("Preparando a foto…");
@@ -90,7 +92,7 @@ export function PhotoSlotEditor({
   }
 
   async function confirmarRecorte(blob: Blob) {
-    fecharEditor();
+    setEditing(null);
     setBusy("Salvando…");
     try {
       const cropUrl = await upload(blob, `${slot}-crop`);
@@ -110,13 +112,15 @@ export function PhotoSlotEditor({
       setBusy(null);
       setOk(true);
       router.refresh();
-    } catch {
-      fail("Não deu para salvar a foto. Tente de novo.");
+    } catch (e) {
+      // `upload` lança com o texto do servidor ("A imagem pode ter no máximo
+      // 5 MB.", por exemplo); trocá-lo pelo genérico tiraria a única pista útil.
+      fail(e instanceof Error ? e.message : "Não deu para salvar a foto. Tente de novo.");
     }
   }
 
   function cancelar() {
-    fecharEditor();
+    setEditing(null);
     setPendingSource(null);
     copiedSource.current = null;
     setBusy(null);
@@ -145,21 +149,34 @@ export function PhotoSlotEditor({
         }}
       />
 
+      {/*
+        Os três gatilhos ficam desligados enquanto o editor está aberto. O
+        diálogo não prende o foco, então sem isto um Tab alcançaria os botões
+        atrás dele e trocaria a imagem em edição sem trocar o original pendente —
+        o recorte sairia de uma foto e o original gravado seria outro, apagando
+        do Storage o original que o admin tinha.
+      */}
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          disabled={Boolean(busy)}
+          disabled={Boolean(busy) || Boolean(editing)}
           onClick={() => fileInput.current?.click()}
-          className="rounded-app bg-brand px-4 py-2 text-sm font-bold text-white disabled:opacity-40"
+          className="rounded-app bg-brand px-4 py-3 text-sm font-bold text-white disabled:opacity-40"
         >
           {url ? "Trocar foto" : "Escolher foto"}
         </button>
         {sourceUrl && (
           <button
             type="button"
-            disabled={Boolean(busy)}
-            onClick={() => setEditing(sourceUrl)}
-            className="rounded-app border-[1.5px] border-line px-4 py-2 text-sm font-bold text-ink disabled:opacity-40"
+            disabled={Boolean(busy) || Boolean(editing)}
+            onClick={() => {
+              // Reenquadrar também é início de interação: sem limpar, um erro
+              // anterior fica na tela junto do "Salvo ✓" da gravação seguinte.
+              setError(null);
+              setOk(false);
+              setEditing(sourceUrl);
+            }}
+            className="rounded-app border-[1.5px] border-line px-4 py-3 text-sm font-bold text-ink disabled:opacity-40"
           >
             Reenquadrar
           </button>
@@ -167,9 +184,9 @@ export function PhotoSlotEditor({
         {copyFrom && (
           <button
             type="button"
-            disabled={Boolean(busy)}
+            disabled={Boolean(busy) || Boolean(editing)}
             onClick={() => void usarMesmaFoto()}
-            className="rounded-app border-[1.5px] border-line px-4 py-2 text-sm font-bold text-ink disabled:opacity-40"
+            className="rounded-app border-[1.5px] border-line px-4 py-3 text-sm font-bold text-ink disabled:opacity-40"
           >
             Usar a mesma foto do {copyFrom.label}
           </button>
