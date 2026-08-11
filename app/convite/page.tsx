@@ -5,6 +5,7 @@ import { InfoCard } from "@/components/guest/info-card";
 import { GiftPreview } from "@/components/guest/gift-preview";
 import { PixCard } from "@/components/guest/pix-card";
 import { SwitchInvite } from "@/components/guest/switch-invite";
+import { SitePhoto } from "@/components/site-photo";
 import { getGiftPreview, getSettings, requireInvite, siteText } from "@/lib/guest-data";
 
 export default async function ConvitePage() {
@@ -28,11 +29,14 @@ export default async function ConvitePage() {
           <SwitchInvite />
         </div>
       </div>
-      {settings?.home_image_url && (
-        <div className="shell px-5 pt-4 md:max-w-none md:px-0 md:pt-2">
-          <div className="h-[250px] overflow-hidden rounded-[20px] md:h-[320px] md:rounded-none">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={settings.home_image_url} alt="" className="h-full w-full object-cover" />
+      {(settings?.home_image_url || settings?.home_image_mobile_url) && (
+        <div className="shell px-5 pt-4 md:max-w-[900px] md:px-0 md:pt-2">
+          <div className="h-[250px] overflow-hidden rounded-[20px] md:h-auto md:aspect-[3/1] md:rounded-none">
+            <SitePhoto
+              mobileUrl={settings?.home_image_mobile_url ?? null}
+              desktopUrl={settings?.home_image_url ?? null}
+              className="h-full w-full object-cover"
+            />
           </div>
         </div>
       )}
