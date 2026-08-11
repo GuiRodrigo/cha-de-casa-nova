@@ -399,6 +399,11 @@ export async function savePixSettings(_prev: SettingsState, formData: FormData):
   // aceitam, não a que o admin digitou com máscara.
   let chave = pixKey;
   if (pixKey) {
+    // Sem o tipo não dá para conferir o formato: uma chave com máscara passaria
+    // batido e viraria um QR que o banco do convidado recusa.
+    if (!pixKeyType) {
+      return { error: "Escolha o tipo da chave para conferirmos o formato.", ok: false };
+    }
     const normalizada = normalizePixKey(pixKey, pixKeyType);
     if (!normalizada.ok) return { error: normalizada.error, ok: false };
     chave = normalizada.key;

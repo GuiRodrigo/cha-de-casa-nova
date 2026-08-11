@@ -148,6 +148,15 @@ describe("normalizePixKey", () => {
     expect(erroDe("99999999", "celular")).toContain("DDD");
   });
 
+  it("recusa DDI estrangeiro em vez de reinterpretar como número brasileiro", () => {
+    // Sem a guarda, os 11 dígitos de +1 415 555 0123 virariam +5514155550123:
+    // outra chave, plausível, gravada sem aviso.
+    expect(erroDe("+1 415 555 0123", "celular")).toContain("+55");
+    expect(erroDe("+351 912 345 678", "celular")).toContain("+55");
+    // O +55 escrito à mão continua passando.
+    expect(chaveDe("+55 11 99999-9999", "celular")).toBe("+5511999999999");
+  });
+
   it("aceita e-mail e recusa o que não é endereço", () => {
     expect(chaveDe("joão@exemplo.com", "email")).toBe("joão@exemplo.com");
     expect(erroDe("joao exemplo.com", "email")).toContain("e-mail");
@@ -177,5 +186,25 @@ describe("normalizePixKey", () => {
     expect(r.ok).toBe(true);
     const p = buildPixPayload({ ...DADOS, key: r.ok ? r.key : "" })!;
     expect(() => camposPorByte(p)).not.toThrow();
+  });
+
+  // O limite não é do campo 01 (que só estouraria em 95 bytes), é do campo 26
+  // que o embrulha: 18 do GUI + 4 de cabeçalho + chave <= 99.
+  it("aceita chave de exatamente 77 bytes e recusa a de 78", () => {
+    const emailDe = (bytes: number) => `${"a".repeat(bytes - "@exemplo.com".length)}@exemplo.com`;
+    const chave77 = emailDe(77);
+    const chave78 = emailDe(78);
+    expect(new TextEncoder().encode(chave77).length).toBe(77);
+    expect(new TextEncoder().encode(chave78).length).toBe(78);
+
+    expect(normalizePixKey(chave77, "email").ok).toBe(true);
+    expect(normalizePixKey(chave78, "email").ok).toBe(false);
+  });
+
+  it("com 77 bytes o campo 26 fecha exatamente no teto de 99", () => {
+    const chave77 = `${"a".repeat(77 - "@exemplo.com".length)}@exemplo.com`;
+    const campos = camposPorByte(buildPixPayload({ ...DADOS, key: chave77 })!);
+    expect(new TextEncoder().encode(campos["26"]).length).toBe(99);
+    expect(camposPorByte(campos["26"])["01"]).toBe(chave77);
   });
 });

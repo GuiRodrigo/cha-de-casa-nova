@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { savePixSettings, type SettingsState } from "@/app/admin/actions";
 
 const initial: SettingsState = { error: null, ok: false };
@@ -12,22 +12,39 @@ export type PixDefaults = { pixKey: string; pixKeyType: string; pixOwnerName: st
 
 export function PixSettingsForm({ defaults }: { defaults: PixDefaults }) {
   const [state, action, pending] = useActionState(savePixSettings, initial);
+  // O tipo é obrigatório só quando há chave — do contrário o campo vazio
+  // travaria justamente o salvamento que apaga o Pix do site.
+  const [chave, setChave] = useState(defaults.pixKey);
+  const exigeTipo = chave.trim() !== "";
 
   return (
     <form action={action} className="flex flex-col gap-4 border-t border-line pt-6">
       <h2 className="label-upper">Presente via Pix</h2>
       <p className="text-[12.5px] leading-relaxed text-inkmuted">
-        Deixe a chave em branco para esconder o Pix do site. Nome e cidade são exigidos pelo
-        padrão do QR Code.
+        Deixe a chave em branco para esconder o Pix do site. Com a chave preenchida, tipo, nome
+        e cidade passam a ser obrigatórios — o padrão do QR Code exige os três.
       </p>
       <div>
         <label htmlFor="pixKey" className="label-upper">Chave Pix</label>
-        <input id="pixKey" name="pixKey" defaultValue={defaults.pixKey} className={inputCls} />
+        <input
+          id="pixKey"
+          name="pixKey"
+          value={chave}
+          onChange={(e) => setChave(e.target.value)}
+          className={inputCls}
+        />
       </div>
       <div>
         <label htmlFor="pixKeyType" className="label-upper">Tipo da chave</label>
-        <select id="pixKeyType" name="pixKeyType" defaultValue={defaults.pixKeyType} className={inputCls}>
-          <option value="">Não informar</option>
+        <select
+          id="pixKeyType"
+          name="pixKeyType"
+          defaultValue={defaults.pixKeyType}
+          required={exigeTipo}
+          className={inputCls}
+        >
+          {/* Opção vazia só como placeholder: desabilitada para não parecer escolha feita. */}
+          <option value="" disabled>Escolha o tipo…</option>
           <option value="celular">Celular</option>
           <option value="cpf">CPF</option>
           <option value="cnpj">CNPJ</option>

@@ -37,8 +37,14 @@ export function sanitizePixText(value: string, maxLength: number): string {
 
 export type PixKeyResult = { ok: true; key: string } | { ok: false; error: string };
 
-/** Limite do padrão para a maior chave (e-mail); também garante que o tamanho
- *  do campo caiba nos dois dígitos do formato EMV. */
+/**
+ * Maior chave que cabe no BR Code. O gargalo NÃO é o campo `01` (que só
+ * estouraria os dois dígitos de tamanho acima de 95 bytes), e sim o campo `26`
+ * que o embrulha, limitado a 99 bytes:
+ *   18 (`0014br.gov.bcb.pix`) + 4 (cabeçalho `01` + tamanho) + chave <= 99
+ * ou seja, chave <= 77 bytes — que é também o limite do padrão para chave de
+ * e-mail. Com 78 o campo `26` passa de 99 e o payload sai corrompido.
+ */
 const MAX_BYTES_CHAVE = 77;
 
 const so = (valor: string, regex: RegExp) => valor.replace(regex, "");
@@ -75,6 +81,16 @@ export function normalizePixKey(raw: string, type: string): PixKeyResult {
       break;
     }
     case "celular": {
+      // DDI escrito à mão que não seja o do Brasil: o DICT aceita telefone
+      // estrangeiro, mas nós não sabemos normalizar. Sem esta guarda,
+      // `+1 415 555 0123` viraria `+5514155550123` — outra chave, plausível e
+      // errada, gravada sem aviso nenhum.
+      if (chave.startsWith("+") && !chave.replace(/\s/g, "").startsWith("+55")) {
+        return {
+          ok: false,
+          error: "Só dá para cadastrar celular do Brasil (+55). Exemplo: (11) 99999-9999.",
+        };
+      }
       const digitos = so(chave, /\D/g);
       // 10 ou 11 dígitos = DDD + número, falta o código do país.
       // 12 ou 13 começando com 55 = já veio com o código do país.

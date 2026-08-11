@@ -92,7 +92,9 @@ export async function PixCard({
               value={payload}
               label="Copiar código Pix"
               copiedLabel="Código copiado ✓"
-              ariaLabel="Copiar o código Pix copia e cola"
+              // O nome acessível precisa começar pelo texto visível
+              // ("Copiar código Pix") para o comando de voz funcionar.
+              ariaLabel="Copiar código Pix copia e cola"
               promptLabel="Copie o código Pix:"
               className="mt-1 font-label text-[11px] font-extrabold text-brand"
             />
